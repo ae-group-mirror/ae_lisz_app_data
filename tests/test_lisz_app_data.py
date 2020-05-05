@@ -8,6 +8,10 @@ from ae.lisz_app_data import check_item_id, LiszDataMixin, FLOW_PATH_ROOT_ID, FL
 class AppTest(MainAppBase, LiszDataMixin):
     """ app test class """
 
+    def refresh_node_widgets(self):
+        """ redraw widgets for each item of the current node. """
+        pass
+
     def init_app(self, **kwargs) -> Tuple[Optional[Callable], Optional[Callable]]:
         """
 
@@ -64,14 +68,15 @@ class TestLiszDataMixin:
         assert app.find_item_index(tid) == 0
         assert app.find_item_index('unknown_id') == -1
 
-    def test_update_item_sel(self):
+    def test_toggle_item_sel(self):
         app = AppTest()
         tid = 'tst_id'
         app.current_node = [dict(id=tid)]
 
-        app.update_item_sel(1, 0)
+        assert 'sel' not in app.current_node[0]
+        app.toggle_item_sel(0)
         assert 'sel' in app.current_node[0]
         assert app.current_node[0]['sel'] == 1
 
-        app.update_item_sel(0, 0)
+        app.toggle_item_sel(0)
         assert 'sel' not in app.current_node[0]
