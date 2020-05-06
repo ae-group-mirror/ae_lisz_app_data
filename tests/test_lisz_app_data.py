@@ -48,22 +48,22 @@ class TestLiszDataMixin:
         tid = 'tst_id'
         flow_id = id_of_flow('focus', 'obj', key)
 
-        app.current_node = list()
+        app.current_node_items = list()
         assert key[:3] in app.flow_key_text(flow_id, False)
         assert key[:6] in app.flow_key_text(flow_id, True)
 
-        app.current_node = [dict(id=tid)]
+        app.current_node_items = [dict(id=tid)]
         assert key[:5] in app.flow_key_text(flow_id, False)
         assert key[:6] in app.flow_key_text(flow_id, True)
 
-        app.current_node.append(dict(id=key + "1"))
+        app.current_node_items.append(dict(id=key + "1"))
         assert key in app.flow_key_text(flow_id, False)
         assert key in app.flow_key_text(flow_id, True)
 
     def test_find_item_index(self):
         app = AppTest()
         tid = 'tst_id'
-        app.current_node = [dict(id=tid)]
+        app.current_node_items = [dict(id=tid)]
 
         assert app.find_item_index(tid) == 0
         assert app.find_item_index('unknown_id') == -1
@@ -71,12 +71,12 @@ class TestLiszDataMixin:
     def test_toggle_item_sel(self):
         app = AppTest()
         tid = 'tst_id'
-        app.current_node = [dict(id=tid)]
+        app.current_node_items = [dict(id=tid)]
 
-        assert 'sel' not in app.current_node[0]
+        assert 'sel' not in app.current_node_items[0]
         app.toggle_item_sel(0)
-        assert 'sel' in app.current_node[0]
-        assert app.current_node[0]['sel'] == 1
+        assert 'sel' in app.current_node_items[0]
+        assert app.current_node_items[0]['sel'] == 1
 
         app.toggle_item_sel(0)
-        assert 'sel' not in app.current_node[0]
+        assert 'sel' not in app.current_node_items[0]
