@@ -9,8 +9,8 @@ demo applications based on the gui_app and the related GUI framework implementat
 from abc import abstractmethod, ABC
 from typing import Any, Dict, List, Optional, Sequence
 
-from ae.core import DEBUG_LEVEL_VERBOSE
-from ae.gui_app import id_of_flow, flow_action, flow_key, replace_flow_action        # type: ignore
+from ae.core import DEBUG_LEVEL_VERBOSE                                             # type: ignore
+from ae.gui_app import id_of_flow, flow_action, flow_key, replace_flow_action       # type: ignore
 
 
 __version__ = '0.0.4'
