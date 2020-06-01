@@ -3,6 +3,8 @@
     <words>
       <w>appjar</w>
       <w>beeware</w>
+      <w>chaquo</w>
+      <w>chaquopy</w>
       <w>contextlib</w>
       <w>dabo</w>
       <w>enaml</w>
@@ -16,6 +18,7 @@
       <w>miniconda</w>
       <w>minlen</w>
       <w>mypy</w>
+      <w>paramref</w>
       <w>penwidth</w>
       <w>pgdown</w>
       <w>pgup</w>
@@ -24,6 +27,7 @@
       <w>pyenv</w>
       <w>pyglet</w>
       <w>pygobject</w>
+      <w>pylint</w>
       <w>pypi</w>
       <w>qpython</w>
       <w>relayout</w>
