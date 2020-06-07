@@ -338,12 +338,12 @@ class TestLiszDataMixin:
         super(AppTest, app).on_app_init()
         assert app.current_node_items == list()
 
-    def test_on_app_states_save(self, restore_app_env):
+    def test_on_app_state_key_save(self, restore_app_env):
         app = AppTest()
         app.root_node = [dict(id='0', sel=0), dict(id='3', sel=0.5, node=[
             dict(id='69', node=[dict(id='999', sel=1.0)])])]
-        app_state = dict(root_node=app.root_node)
-        app.on_app_states_save(app_state)
+        assert app.on_app_state_root_node_save(app.root_node) == [dict(id='0'), dict(id='3', node=[
+            dict(id='69', node=[dict(id='999', sel=1.0)])])]
 
     def test_on_filter_toggle_set_sel(self, restore_app_env):
         app = AppTest()
@@ -452,8 +452,7 @@ class TestLiszDataMixin:
         app = AppTest()
         app.root_node = [dict(id='0', sel=0), dict(id='3', sel=0.5, node=[
             dict(id='69', node=[dict(id='999', sel=1.0)])])]
-        app_state = dict(root_node=app.root_node)
-        app.on_app_states_save(app_state)
+        app.on_app_state_root_node_save(app.root_node)
         assert app.root_node == [dict(id='0'), dict(id='3', node=[
             dict(id='69', node=[dict(id='999', sel=1)])])]
 
