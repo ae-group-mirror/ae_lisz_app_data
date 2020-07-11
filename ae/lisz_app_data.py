@@ -748,12 +748,13 @@ class LiszDataMixin(ABC):
         if not leafs_only and (hide_sel_val is None or bool(item.get('sel')) != hide_sel_val):
             sub_ids.append(item_id)
 
-        node = item.get('node', list())
-        for item in node:
-            if item.get('node'):
-                self.sub_item_ids(item['id'], leafs_only, hide_sel_val=hide_sel_val, node=node, sub_ids=sub_ids)
-            elif hide_sel_val is None or bool(item.get('sel')) != hide_sel_val:
-                sub_ids.append(item['id'])
+        node = item.get('node')
+        if node is not None:
+            for item in node:
+                if item.get('node'):
+                    self.sub_item_ids(item['id'], leafs_only, hide_sel_val=hide_sel_val, node=node, sub_ids=sub_ids)
+                elif hide_sel_val is None or bool(item.get('sel')) != hide_sel_val:
+                    sub_ids.append(item['id'])
 
         return sub_ids
 

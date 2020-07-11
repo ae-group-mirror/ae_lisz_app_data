@@ -462,7 +462,7 @@ class TestLiszDataMixin:
 
         app.root_node[:] = [dict(id='3', node=[dict(id='6', node=[dict(id='9')])])]
         assert app.sub_item_ids('3', False) == ['3', '6', '9']
-        assert app.sub_item_ids('3', True) == ['6', '9']
+        assert app.sub_item_ids('3', True) == ['9']
 
     def test_toggle_item_sel(self, restore_app_env):
         app = AppTest()
