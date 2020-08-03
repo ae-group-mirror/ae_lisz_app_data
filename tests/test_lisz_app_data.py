@@ -1,4 +1,5 @@
 """ INCOMPLETE unit tests for lisz_app_data portion of ae namespace """
+import os
 from typing import Tuple, Optional, Callable, cast
 import pytest
 
@@ -161,6 +162,21 @@ class TestLiszDataMixin:
         assert app.edit_validate(0, '3', want_node=True) == ''
         assert app.current_node_items == [dict(id='3', node=list())]
 
+    def test_export_node(self, restore_app_env):
+        app = AppTest()
+
+        assert app.export_node([], chr(0) + ', :invalid * < path >:')
+
+        exp_file = os.path.join('tests', 'node_ROOT.txt')
+        try:
+            assert not app.export_node([], 'tests')
+            assert os.path.exists(exp_file)
+            with open(exp_file) as f:
+                assert f.read() == "[]"
+        finally:
+            if os.path.exists(exp_file):
+                os.remove(exp_file)
+
     def test_find_item_index(self, restore_app_env):
         app = AppTest()
         tid = 'tst_id'
@@ -297,6 +313,31 @@ class TestLiszDataMixin:
         app.flow_id = id_of_flow('focus', 'item', '3')
         app.focus_neighbour_item(-1)
         assert app.flow_id == id_of_flow('focus', 'item', '0')
+
+    def test_import_nodes(self, restore_app_env):
+        app = AppTest()
+
+        assert app.import_nodes(chr(0) + ', :invalid * < path >:')
+        assert not app.current_node_items
+
+        imp_file = os.path.join('tests', 'node_ROOT.txt')
+        try:
+            with open(imp_file, 'w') as f:
+                f.write("[]")
+            assert not app.import_nodes('tests')
+            assert app.current_node_items
+            assert len(app.current_node_items) == 1
+            assert app.current_node_items[0]['id'] == 'imported node ROOT'
+            assert app.current_node_items[0]['node'] == []
+
+            errors = app.import_nodes('tests')
+            assert errors
+            assert len(errors) == 1
+            assert imp_file in errors[0]
+            assert 'exists already' in errors[0]
+        finally:
+            if os.path.exists(imp_file):
+                os.remove(imp_file)
 
     def test_item_by_id(self, restore_app_env):
         app = AppTest()
