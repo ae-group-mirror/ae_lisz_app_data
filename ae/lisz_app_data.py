@@ -165,7 +165,7 @@ from ae.core import DEBUG_LEVEL_VERBOSE, try_eval                               
 from ae.gui_app import id_of_flow, flow_action, flow_key, replace_flow_action   # type: ignore
 
 
-__version__ = '0.0.13'
+__version__ = '0.0.14'
 
 
 NODE_FILE_PREFIX = 'node_'  #: file name prefix for node imports/exports
@@ -173,22 +173,6 @@ NODE_FILE_EXT = '.txt'      #: file extension for node imports/exports
 
 FLOW_PATH_ROOT_ID = 'ROOT'  #: needed for flow path jumper and for drop onto leave item button
 FLOW_PATH_TEXT_SEP = " / "  #: flow path separator for :meth:`~LiszDataMixin.flow_path_text` and drop enter
-
-HELP_TEXT = (
-    "Touch item name for to toggle selection.\n"
-    "\n"
-    "Filter un-/selected items with the eye\n"
-    "icons in the top right corner.\n"
-    "\n"
-    "Touch (-->) icon of item for to\n"
-    "display their sub-items.\n"
-    "\n"
-    "Edit focused item for to change name\n"
-    "or for to attach/remove a node.\n"
-    "\n"
-    "Change order by dragging item with the\n"
-    "rightmost icon.\n"
-)
 
 
 LiszItem = Dict[str, Any]           #: node item data (nid) type
@@ -222,7 +206,7 @@ class LiszDataMixin(ABC):
     _refreshing_data: bool = False                      #: DEBUG True while running :meth:`~.refresh_all` method
 
     # abstract methods
-
+    # the gui_app methods are not really abstract (nor callable via super()) but declared here for to hide inspections
     @abstractmethod
     def call_method(self, method: str, *args, **kwargs) -> Any:
         """ call method of this instance (ae.gui_app.MainAppBase method). """
@@ -232,7 +216,7 @@ class LiszDataMixin(ABC):
         """ add debug sound on each state change/save (ae.gui_app.MainAppBase method). """
 
     @abstractmethod
-    def change_flow(self, ifi: str, popups_to_close: Sequence = (), **event_kwargs) -> bool:
+    def change_flow(self, new_flow_id: str, popups_to_close: Sequence = (), **event_kwargs) -> bool:
         """ change/switch flow id. """
 
     @abstractmethod
@@ -243,6 +227,7 @@ class LiszDataMixin(ABC):
     def play_sound(self, sound_name: str):
         """ play audio/sound file (ae.gui_app.MainAppBase method). """
 
+    # this a real abstract method (to be implemented by inheriting class)
     @abstractmethod
     def refresh_node_widgets(self):
         """ redraw/refresh the widgets representing the current node items/sub-nodes (GUI framework method). """
