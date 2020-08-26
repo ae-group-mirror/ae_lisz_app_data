@@ -117,7 +117,7 @@ documented `here <https://kivy.org/doc/stable/>`__.
 
 
 kivy wish list
-______________
+^^^^^^^^^^^^^^
 
 * kv language looper pseudo widget (like enaml is providing) for to easily generate sets of similar widgets.
 
@@ -132,7 +132,7 @@ documented `here at ReadTheDocs <https://enaml.readthedocs.io/en/latest/>`__.
 
 
 automatic update of widget attributes
-_____________________________________
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Dependencies have to be executed/read_from, so e.g. the icon attribute will not be updated if
 app.ae_state_light_theme gets changed::
@@ -150,7 +150,7 @@ and more complete implementation can be found in the enamlx package (https://git
 
 
 enaml wish list
-_______________
+^^^^^^^^^^^^^^^
 
 * type and syntax checking, code highlighting and debugging of enaml files within PyCharm.
 * fix freezing of linux/Ubuntu system in debugging of opening/opened PopupViews in PyCharm
@@ -166,7 +166,7 @@ from ae.core import DEBUG_LEVEL_VERBOSE                                         
 from ae.gui_app import id_of_flow, flow_action, flow_key, replace_flow_action   # type: ignore
 
 
-__version__ = '0.0.15'
+__version__ = '0.0.16'
 
 
 NODE_FILE_PREFIX = 'node_'  #: file name prefix for node imports/exports
