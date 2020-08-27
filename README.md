@@ -65,8 +65,8 @@ More info on the features and usage of this portion are available at
 [ReadTheDocs](https://ae.readthedocs.io/en/latest/_autosummary/ae.lisz_app_data.html#module-ae.lisz_app_data
 "ae_lisz_app_data documentation").
 
-<!-- Common files version 0.0.47 deployed  version 0.0.0 (with 0.0.47)
+<!-- Common files version 0.0.60 deployed version 0.1.16 (with 0.0.60)
      to https://gitlab.com/ae-group as ae_lisz_app_data module as well as
      to https://ae-group.gitlab.io with CI check results as well as
-     to https://pypi.org/project as ae-lisz-app-data package.
+     to https://pypi.org/project/ae-lisz-app-data as namespace portion ae-lisz-app-data.
 -->

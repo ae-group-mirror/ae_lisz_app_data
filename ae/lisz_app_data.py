@@ -166,7 +166,7 @@ from ae.core import DEBUG_LEVEL_VERBOSE                                         
 from ae.gui_app import id_of_flow, flow_action, flow_key, replace_flow_action   # type: ignore
 
 
-__version__ = '0.0.16'
+__version__ = '0.1.16'
 
 
 NODE_FILE_PREFIX = 'node_'  #: file name prefix for node imports/exports
