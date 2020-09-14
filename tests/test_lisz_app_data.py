@@ -45,6 +45,16 @@ class TestLiszDataMixin:
         app = AppTest()
         assert app
 
+    def test_add_item(self, restore_app_env):
+        app = AppTest()
+        assert not app.current_node_items
+
+        assert app.add_item(dict(id='3')) == ""
+        assert app.add_item(dict(id='6')) == ""
+        assert app.add_item(dict(id='9', node=[dict(id='12')])) == ""
+
+        assert app.current_node_items == [dict(id='9', node=[dict(id='12')]), dict(id='6'), dict(id='3')]
+
     @pytest.mark.parametrize("tst_node,expected", [
         (
             [dict(id='3', node=[
@@ -88,8 +98,20 @@ class TestLiszDataMixin:
     def test_delete_item_leaf(self, restore_app_env):
         app = AppTest()
         app.current_node_items = [dict(id='3'), dict(id='6'), dict(id='9'), ]
-        app.delete_item('6', False)
+        app.delete_item('6')
         assert app.current_node_items == [dict(id='3'), dict(id='9'), ]
+
+    def test_current_item_or_node_repr(self, restore_app_env):
+        app = AppTest()
+        app.current_node_items = [dict(id='3'), dict(id='6'), dict(id='9', node=[dict(id=12)]), ]
+
+        assert app.current_item_or_node_repr().startswith('[')
+
+        app.change_flow(id_of_flow('focus', 'item', '6'))
+        assert app.current_item_or_node_repr() == '6'
+
+        app.change_flow(id_of_flow('focus', 'item', '9'))
+        assert app.current_item_or_node_repr().startswith('{')
 
     def test_delete_item_node(self, restore_app_env):
         app = AppTest()
@@ -447,6 +469,21 @@ class TestLiszDataMixin:
         app.current_node_items = app.root_node
         app.flow_id = id_of_flow('focus', 'item', '3')
         assert app.on_key_press('', 'right')
+
+    def test_on_key_press_clipboard(self, restore_app_env):
+        app = AppTest()
+        assert not app.on_key_press('Ctrl', 'c')
+        assert not app.on_key_press('Ctrl', 'v')
+        assert not app.on_key_press('Ctrl', 'x')
+
+    def test_on_key_press_clipboard_with_handler(self, restore_app_env):
+        app = AppTest()
+        app.on_clipboard_key_c = lambda: True
+        assert app.on_key_press('Ctrl', 'c')
+        app.on_clipboard_key_v = lambda: True
+        assert app.on_key_press('Ctrl', 'v')
+        app.on_clipboard_key_x = lambda: True
+        assert app.on_key_press('Ctrl', 'x')
 
     def test_on_item_sel_change(self, restore_app_env):
         app = AppTest()
