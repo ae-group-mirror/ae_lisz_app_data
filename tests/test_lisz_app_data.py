@@ -4,7 +4,7 @@ from typing import Tuple, Optional, Callable, cast
 import pytest
 
 from ae.gui_app import id_of_flow, MainAppBase
-from ae.lisz_app_data import check_item_id, LiszDataMixin, FLOW_PATH_ROOT_ID, FLOW_PATH_TEXT_SEP
+from ae.lisz_app_data import check_item_id, LiszDataMixin, FLOW_PATH_ROOT_ID, FLOW_PATH_TEXT_SEP, correct_item_id
 
 
 class AppTest(MainAppBase, LiszDataMixin):
@@ -39,6 +39,17 @@ class TestHelperFunctions:
         assert not check_item_id(FLOW_PATH_TEXT_SEP + 'x')
         assert check_item_id('test_tst')
 
+    def test_correct_item_id(self):
+        assert correct_item_id("") == ""
+        assert correct_item_id("* tst") == "tst"
+        assert correct_item_id("\t*\tid to test") == "id to test"
+        assert correct_item_id(FLOW_PATH_ROOT_ID) != ""
+        assert correct_item_id(FLOW_PATH_ROOT_ID) != FLOW_PATH_ROOT_ID
+        assert FLOW_PATH_TEXT_SEP not in correct_item_id(FLOW_PATH_TEXT_SEP)
+        assert FLOW_PATH_TEXT_SEP not in correct_item_id("abc" + FLOW_PATH_TEXT_SEP + "tst")
+        assert correct_item_id(FLOW_PATH_TEXT_SEP) != ""
+        assert correct_item_id(FLOW_PATH_TEXT_SEP) != FLOW_PATH_TEXT_SEP
+
 
 class TestLiszDataMixin:
     def test_instantiation(self, restore_app_env):
@@ -54,6 +65,21 @@ class TestLiszDataMixin:
         assert app.add_item(dict(id='9', node=[dict(id='12')])) == ""
 
         assert app.current_node_items == [dict(id='9', node=[dict(id='12')]), dict(id='6'), dict(id='3')]
+
+    def test_add_items(self, restore_app_env):
+        app = AppTest()
+        assert not app.current_node_items
+
+        assert app.add_items([dict(id='3'), dict(id='6'), dict(id='9', node=[dict(id='12')])]) == ""
+        assert app.current_node_items == [dict(id='9', node=[dict(id='12')]), dict(id='6'), dict(id='3')]
+
+        err_msg = app.add_items([dict(id='3')])
+        assert err_msg
+        assert '\n' not in err_msg
+
+        err_msg = app.add_items([dict(id='3'), dict(id='3')])
+        assert err_msg
+        assert '\n' in err_msg
 
     @pytest.mark.parametrize("tst_node,expected", [
         (
@@ -101,17 +127,33 @@ class TestLiszDataMixin:
         app.delete_item('6')
         assert app.current_node_items == [dict(id='3'), dict(id='9'), ]
 
-    def test_current_item_or_node_repr(self, restore_app_env):
+    def test_current_item_or_node_from_literal(self, restore_app_env):
+        app = AppTest()
+
+        assert app.current_item_or_node_from_literal("tst") == [dict(id="tst")]
+        assert app.current_item_or_node_from_literal("tst\ntst2") == [{'id': 'tst'}, {'id': 'tst2'}]
+        assert app.current_item_or_node_from_literal("tst\rtst2") == [{'id': 'tst'}, {'id': 'tst2'}]
+        assert app.current_item_or_node_from_literal("tst\r\ntst2") == [{'id': 'tst'}, {'id': 'tst2'}]
+
+        assert app.current_item_or_node_from_literal("{}") == [{}]
+        assert app.current_item_or_node_from_literal("{'id': '3'}") == [{'id': '3'}]
+        assert app.current_item_or_node_from_literal(repr(dict(id='a'))) == [{'id': 'a'}]
+
+        assert app.current_item_or_node_from_literal("[]") == []
+        assert app.current_item_or_node_from_literal("[{'id': '3'}]") == [{'id': '3'}]
+        assert app.current_item_or_node_from_literal(repr([dict(id='a')])) == [{'id': 'a'}]
+
+    def test_current_item_or_node_literal(self, restore_app_env):
         app = AppTest()
         app.current_node_items = [dict(id='3'), dict(id='6'), dict(id='9', node=[dict(id=12)]), ]
 
-        assert app.current_item_or_node_repr().startswith('[')
+        assert app.current_item_or_node_literal().startswith('[')
 
         app.change_flow(id_of_flow('focus', 'item', '6'))
-        assert app.current_item_or_node_repr() == '6'
+        assert app.current_item_or_node_literal() == '6'
 
         app.change_flow(id_of_flow('focus', 'item', '9'))
-        assert app.current_item_or_node_repr().startswith('{')
+        assert app.current_item_or_node_literal().startswith('{')
 
     def test_delete_item_node(self, restore_app_env):
         app = AppTest()
@@ -121,11 +163,28 @@ class TestLiszDataMixin:
 
     def test_edit_validate_add_new_cancel(self, restore_app_env):
         app = AppTest()
-        assert app.edit_validate(-1, '') == ''
+        assert app.edit_validate(-1, '') == ""
+        assert len(app.current_node_items) == 0
 
-    def test_edit_validate_add_new_invalid(self, restore_app_env):
+        assert app.edit_validate(-1, '* ') == ""
+        assert len(app.current_node_items) == 0
+
+        assert app.edit_validate(-1, '\t- ') == ""
+        assert len(app.current_node_items) == 0
+
+        assert app.edit_validate(-1, ' \t-\t \t') == ""
+        assert len(app.current_node_items) == 0
+
+    def test_edit_validate_add_new_corrected(self, restore_app_env):
         app = AppTest()
-        assert 'invalid' in app.edit_validate(-1, ' / ')
+        assert app.edit_validate(-1, FLOW_PATH_TEXT_SEP) == ""
+        assert app.current_node_items[0]['id'] == "/"
+
+        assert app.edit_validate(-1, "* tst") == ""
+        assert app.current_node_items[0]['id'] == "tst"
+
+        assert app.edit_validate(-1, "\t*\ttest id") == ""
+        assert app.current_node_items[0]['id'] == "test id"
 
     def test_edit_validate_add_new_duplicate(self, restore_app_env):
         app = AppTest()
@@ -148,6 +207,8 @@ class TestLiszDataMixin:
         app = AppTest()
         app.current_node_items = [dict(id='3'), dict(id='6')]
         assert 'invalid' in app.edit_validate(1, ' / ')
+        assert 'invalid' in app.edit_validate(2, FLOW_PATH_TEXT_SEP)
+        assert 'invalid' in app.edit_validate(3, FLOW_PATH_TEXT_SEP + 'TST')
 
     def test_edit_validate_edit_duplicate(self, restore_app_env):
         app = AppTest()
