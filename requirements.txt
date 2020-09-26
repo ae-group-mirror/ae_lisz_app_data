@@ -1,2 +1,5 @@
 # dependencies of the lisz_app_data portion
+ae_base
+ae_core
+ae_i18n
 ae_gui_app

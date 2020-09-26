@@ -1,10 +1,14 @@
 """ INCOMPLETE unit tests for lisz_app_data portion of ae namespace """
+import ast
 import os
+from copy import deepcopy
 from typing import Tuple, Optional, Callable, cast
 import pytest
 
+from de.core import file_content
 from ae.gui_app import id_of_flow, MainAppBase
-from ae.lisz_app_data import check_item_id, LiszDataMixin, FLOW_PATH_ROOT_ID, FLOW_PATH_TEXT_SEP, correct_item_id
+from ae.lisz_app_data import FLOW_PATH_ROOT_ID, FLOW_PATH_TEXT_SEP, NODE_FILE_EXT, NODE_FILE_PREFIX, \
+    check_item_id, correct_item_id, LiszDataMixin
 
 
 class AppTest(MainAppBase, LiszDataMixin):
@@ -31,13 +35,15 @@ class AppTest(MainAppBase, LiszDataMixin):
 
 class TestHelperFunctions:
     def test_check_item_id(self):
-        assert not check_item_id(cast(str, None))
-        assert not check_item_id('')
-        assert not check_item_id(FLOW_PATH_ROOT_ID)
-        assert not check_item_id(FLOW_PATH_TEXT_SEP)
-        assert check_item_id(FLOW_PATH_ROOT_ID + 'x')
-        assert not check_item_id(FLOW_PATH_TEXT_SEP + 'x')
-        assert check_item_id('test_tst')
+        assert check_item_id(cast(str, None))
+        assert check_item_id('')
+        assert check_item_id(FLOW_PATH_ROOT_ID)
+        assert check_item_id(FLOW_PATH_TEXT_SEP)
+        assert check_item_id(FLOW_PATH_ROOT_ID + 'x') == ""
+        assert check_item_id(FLOW_PATH_TEXT_SEP + 'x')
+        assert check_item_id('test_tst') == ""
+        assert check_item_id('[test')
+        assert check_item_id('{test')
 
     def test_correct_item_id(self):
         assert correct_item_id("") == ""
@@ -206,9 +212,9 @@ class TestLiszDataMixin:
     def test_edit_validate_edit_invalid(self, restore_app_env):
         app = AppTest()
         app.current_node_items = [dict(id='3'), dict(id='6')]
-        assert 'invalid' in app.edit_validate(1, ' / ')
-        assert 'invalid' in app.edit_validate(2, FLOW_PATH_TEXT_SEP)
-        assert 'invalid' in app.edit_validate(3, FLOW_PATH_TEXT_SEP + 'TST')
+        assert ' cannot contain ' in app.edit_validate(1, ' / ')
+        assert ' cannot contain ' in app.edit_validate(2, FLOW_PATH_TEXT_SEP)
+        assert ' cannot contain ' in app.edit_validate(3, FLOW_PATH_TEXT_SEP + 'TST')
 
     def test_edit_validate_edit_duplicate(self, restore_app_env):
         app = AppTest()
@@ -313,21 +319,42 @@ class TestLiszDataMixin:
 
     def test_flow_path_node(self, restore_app_env):
         app = AppTest()
-        app.root_node[:] = [dict(id='3', node=[dict(id='6', node=[])])]
+        app.root_node[:] = [dict(id='3', node=[dict(id='6', node=[dict(id='xx')])])]
         assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'),
-                                        id_of_flow('enter', 'item', '6'),))) == list()
+                                        id_of_flow('enter', 'item', '6'),))) == [{'id': 'xx'}]
 
-    def test_flow_path_node_fix_non_enter(self, restore_app_env):
+    def test_flow_path_node_fix_non_enter_without_strict(self, restore_app_env):
         app = AppTest()
         app.root_node[:] = [dict(id='3', node=[dict(id='6', node=[])])]
-        assert app.flow_path_node(list((id_of_flow('show', 'item', '3'),
-                                        id_of_flow('enter', 'item', '6'),))) == app.root_node
+        assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'), ))) == [{'id': '6', 'node': []}]
+        assert app.flow_path_node(list((id_of_flow('xyz', 'item', '3'), ))) == app.root_node
+        assert app.flow_path_node(list((id_of_flow('xyz', 'item', '3'),
+                                        id_of_flow('enter', 'item', '6'), ))) == app.root_node
 
     def test_flow_path_node_fix_non_node(self, restore_app_env):
         app = AppTest()
         app.root_node[:] = [dict(id='3', node=[dict(id='6')])]
+        assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'),))) == [{'id': '6'}]
         assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'),
                                         id_of_flow('enter', 'item', '6'),))) == [dict(id='6')]
+
+    def test_flow_path_node_strict(self, restore_app_env):
+        app = AppTest()
+        app.root_node[:] = [dict(id='3', node=[dict(id='6', node=[])])]
+        assert app.flow_path_node(list((id_of_flow('show', 'item', '3'),
+                                        id_of_flow('enter', 'item', '6'),)), strict=True) == list()
+
+        app.root_node[:] = [dict(id='3', node=[dict(id='6')])]
+        assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'),
+                                        id_of_flow('enter', 'item', '6'),)), strict=True) == list()
+
+        app.root_node[:] = [dict(id='3', node=[dict(id='6', node=[])])]
+        assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'),)), strict=True) == [{'id': '6', 'node': []}]
+        assert app.flow_path_node(list((id_of_flow('enter', 'item', 'x'),)), strict=True) == list()
+        assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'),
+                                        id_of_flow('enter', 'item', 'x'),)), strict=True) == list()
+        assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'),
+                                        id_of_flow('enter', 'item', '6'),)), strict=True) == list()
 
     def test_flow_path_quick_jump_nodes(self, restore_app_env):
         app = AppTest()
@@ -337,8 +364,31 @@ class TestLiszDataMixin:
     def test_flow_path_quick_jump_nodes_with_flow_path(self, restore_app_env):
         app = AppTest()
         app.root_node[:] = [dict(id='3', node=[dict(id='6')])]
+
+        app.flow_path = []
+        app.current_node_items = app.root_node
+        assert app.flow_path_quick_jump_nodes() == ['3']
+
         app.flow_path = [id_of_flow('enter', 'item', '3'), ]
+        app.current_node_items = app.root_node[0]['node']
+        assert app.flow_path_quick_jump_nodes() == [FLOW_PATH_ROOT_ID]
+
+        app.flow_path += [id_of_flow('open', 'anything'), id_of_flow('show', 'any_other')]
+        app.current_node_items = app.root_node[0]['node']
+        assert app.flow_path_quick_jump_nodes() == [FLOW_PATH_ROOT_ID]
+
+    def test_flow_path_quick_jump_nodes_with_deep_flow_path(self, restore_app_env):
+        app = AppTest()
+        app.root_node[:] = [dict(id='3', node=[dict(id='6', node=[dict(id='9')])])]
+        app.current_node_items = app.root_node[0]['node'][0]['node']
+        app.flow_path = [id_of_flow('enter', 'item', '3'), id_of_flow('enter', 'item', '6'), ]
         assert app.flow_path_quick_jump_nodes() == [FLOW_PATH_ROOT_ID, '3']
+
+        app.root_node[:] = [dict(id='3', node=[dict(id='6', node=[dict(id='9', node=[dict(id='12')])])])]
+        app.current_node_items = app.root_node[0]['node'][0]['node']
+        app.flow_path = [id_of_flow('enter', 'item', '3'), id_of_flow('enter', 'item', '6'), ]
+        assert app.flow_path_quick_jump_nodes() == [FLOW_PATH_ROOT_ID, '3',
+                                                    '3' + FLOW_PATH_TEXT_SEP + '6' + FLOW_PATH_TEXT_SEP + '9']
 
     def test_flow_path_text_fix_non_enter(self, restore_app_env):
         app = AppTest()
@@ -349,13 +399,6 @@ class TestLiszDataMixin:
         app.root_node[:] = [dict(id='3', node=[dict(id='69', node=[]), dict(id='696', node=[])])]
         app.flow_path = [id_of_flow('enter', 'item', '3'), id_of_flow('enter', 'item', '69'), ]
         assert app.flow_path_text(app.flow_path, min_len=1) == "3" + FLOW_PATH_TEXT_SEP + "69"
-
-    def test_flow_path_quick_jump_nodes_with_deep_flow_path(self, restore_app_env):
-        app = AppTest()
-        app.root_node[:] = [dict(id='3', node=[dict(id='6', node=[dict(id='9')])])]
-        app.current_node_items = app.root_node[0]['node']
-        app.flow_path = [id_of_flow('enter', 'item', '3'), id_of_flow('enter', 'item', '6'), ]
-        assert app.flow_path_quick_jump_nodes() == [FLOW_PATH_ROOT_ID, '3', '3' + FLOW_PATH_TEXT_SEP + '6']
 
     def test_focus_neighbour_item_hit_end(self, restore_app_env):
         app = AppTest()
@@ -563,6 +606,281 @@ class TestLiszDataMixin:
         assert app.root_node[0]['node'][0].get('sel') is None
         assert event_kwargs['flow_id'] == id_of_flow('focus', 'item', '9')
 
+    def test_on_node_extract_copy(self, restore_app_env):
+        def copy_clipboard(cpy):
+            """ clipboard copy receiver method """
+            nonlocal copied
+            copied = cpy
+
+        app = AppTest()
+        app.root_node[:] = [
+            dict(id='3u'), dict(id='3s', sel=1), dict(id='3', sel=0.4, node=[
+                dict(id='6u', sel=0), dict(id='6s', sel=1), dict(id='6', sel=0.5, node=[
+                    dict(id='9u', sel=0), dict(id='9s', sel=1), dict(id='9', sel=0.6, node=[
+                        dict(id='yz')
+                    ])])])]
+        root_copy = deepcopy(app.root_node)
+        app.current_node_items = app.root_node[2]['node']   # we are displaying/in node '3'
+        flow_id = id_of_flow('open', 'anything')
+        app.flow_path = [id_of_flow('enter', 'item', '3'), flow_id, ]
+        app.flow_id = flow_id
+        copied = ""
+        app.on_clipboard_key_c = copy_clipboard
+
+        event_kwargs = dict(extract_type='copy')
+        assert app.on_node_extract('3' + FLOW_PATH_TEXT_SEP + '6' + FLOW_PATH_TEXT_SEP + '9', event_kwargs)
+        assert ast.literal_eval(copied) == [{'id': 'yz'}]
+        assert app.on_node_extract('3' + FLOW_PATH_TEXT_SEP + '6', event_kwargs)
+        assert ast.literal_eval(copied) == [{'id': '9u'}, {'id': '9s', 'sel': 1}, {'id': '9', 'node': [{'id': 'yz'}]}]
+        assert app.root_node == root_copy
+
+        event_kwargs = dict(extract_type='copy_sel')
+        assert app.on_node_extract('3' + FLOW_PATH_TEXT_SEP + '6' + FLOW_PATH_TEXT_SEP + '9', event_kwargs)
+        assert ast.literal_eval(copied) == []
+        assert app.on_node_extract('3' + FLOW_PATH_TEXT_SEP + '6', event_kwargs)
+        assert ast.literal_eval(copied) == [{'id': '9s', 'sel': 1}, {'id': '9', 'node': []}]
+        assert app.on_node_extract('3', event_kwargs)
+        assert ast.literal_eval(copied) == [{'id': '6s', 'sel': 1}, {'id': '6', 'node': [
+            {'id': '9s', 'sel': 1}, {'id': '9', 'node': []}]}]
+        assert app.root_node == root_copy
+
+        event_kwargs = dict(extract_type='copy_unsel')
+        assert app.on_node_extract('3' + FLOW_PATH_TEXT_SEP + '6' + FLOW_PATH_TEXT_SEP + '9', event_kwargs)
+        assert ast.literal_eval(copied) == [{'id': 'yz'}]
+        assert app.on_node_extract('3' + FLOW_PATH_TEXT_SEP + '6', event_kwargs)
+        assert ast.literal_eval(copied) == [{'id': '9u'}, {'id': '9', 'node': [{'id': 'yz'}]}]
+        assert app.on_node_extract('3', event_kwargs)
+        assert ast.literal_eval(copied) == [{'id': '6u'}, {'id': '6', 'node': [
+            {'id': '9u'}, {'id': '9', 'node': [{'id': 'yz'}]}]}]
+        assert app.root_node == root_copy
+
+    def test_on_node_extract_cut(self, restore_app_env):
+        def copy_clipboard(cpy):
+            """ clipboard copy receiver method """
+            nonlocal copied
+            copied = cpy
+
+        app = AppTest()
+        app.root_node[:] = [
+            dict(id='3u'), dict(id='3s', sel=1), dict(id='3', sel=0.4, node=[
+                dict(id='6u', sel=0), dict(id='6s', sel=1), dict(id='6', sel=0.5, node=[
+                    dict(id='9u', sel=0), dict(id='9s', sel=1), dict(id='9', sel=0.6, node=[
+                        dict(id='yz')
+                    ])])])]
+        root_copy = deepcopy(app.root_node)
+        app.current_node_items = app.root_node[2]['node']   # we are displaying/in node '3'
+        flow_id = id_of_flow('open', 'anything')
+        app.flow_path = [id_of_flow('enter', 'item', '3'), flow_id, ]
+        app.flow_id = flow_id
+        copied = ""
+        app.on_clipboard_key_c = copy_clipboard
+
+        event_kwargs = dict(extract_type='cut')
+        assert app.on_node_extract('3' + FLOW_PATH_TEXT_SEP + '6' + FLOW_PATH_TEXT_SEP + '9', event_kwargs)
+        assert ast.literal_eval(copied) == [{'id': 'yz'}]
+        assert app.root_node != root_copy
+        assert app.root_node == [
+            dict(id='3u'), dict(id='3s', sel=1), dict(id='3', sel=0.4, node=[
+                dict(id='6u', sel=0), dict(id='6s', sel=1), dict(id='6', sel=0.5, node=[
+                    dict(id='9u', sel=0), dict(id='9s', sel=1), dict(id='9', sel=0.6, node=[])])])]
+
+        app.root_node[:] = deepcopy(root_copy)
+        assert app.on_node_extract('3' + FLOW_PATH_TEXT_SEP + '6', event_kwargs)
+        assert ast.literal_eval(copied) == [{'id': '9u'}, {'id': '9s', 'sel': 1}, {'id': '9', 'node': [{'id': 'yz'}]}]
+        assert app.root_node != root_copy
+        assert app.root_node == [
+            dict(id='3u'), dict(id='3s', sel=1), dict(id='3', sel=0.4, node=[
+                dict(id='6u', sel=0), dict(id='6s', sel=1), dict(id='6', sel=0.5, node=[{'id': '9', 'node': []}])])]
+
+        event_kwargs = dict(extract_type='cut_sel')
+        app.root_node[:] = deepcopy(root_copy)
+        assert app.on_node_extract('3' + FLOW_PATH_TEXT_SEP + '6' + FLOW_PATH_TEXT_SEP + '9', event_kwargs)
+        assert ast.literal_eval(copied) == []
+        assert app.root_node == root_copy
+
+        app.root_node[:] = deepcopy(root_copy)
+        assert app.on_node_extract('3' + FLOW_PATH_TEXT_SEP + '6', event_kwargs)
+        assert ast.literal_eval(copied) == [{'id': '9s', 'sel': 1}, {'id': '9', 'node': []}]
+        assert app.root_node != root_copy
+
+        app.root_node[:] = deepcopy(root_copy)
+        assert app.on_node_extract('3', event_kwargs)
+        assert ast.literal_eval(copied) == [{'id': '6s', 'sel': 1}, {'id': '6', 'node': [
+            {'id': '9s', 'sel': 1}, {'id': '9', 'node': []}]}]
+        assert app.root_node != root_copy
+        assert app.root_node == [
+            dict(id='3u'), {'id': '3s', 'sel': 1}, dict(id='3', sel=0.4, node=[
+                dict(id='6u'), dict(id='6', node=[
+                    dict(id='9u'), dict(id='9', node=[{'id': 'yz'}])])])]
+
+        event_kwargs = dict(extract_type='cut_unsel')
+        app.root_node[:] = deepcopy(root_copy)
+        assert app.on_node_extract('3' + FLOW_PATH_TEXT_SEP + '6' + FLOW_PATH_TEXT_SEP + '9', event_kwargs)
+        assert ast.literal_eval(copied) == [{'id': 'yz'}]
+        assert app.root_node != root_copy
+        assert app.root_node == [{'id': '3u'}, {'id': '3s', 'sel': 1}, {'id': '3', 'sel': 0.4, 'node': [
+            {'id': '6u', 'sel': 0}, {'id': '6s', 'sel': 1}, {'id': '6', 'sel': 0.5, 'node': [
+                {'id': '9u', 'sel': 0}, {'id': '9s', 'sel': 1}, {'id': '9', 'sel': 0.6, 'node': []}]}]}]
+
+        app.root_node[:] = deepcopy(root_copy)
+        assert app.on_node_extract('3' + FLOW_PATH_TEXT_SEP + '6', event_kwargs)
+        assert ast.literal_eval(copied) == [{'id': '9u'}, {'id': '9', 'node': [{'id': 'yz'}]}]
+        assert app.root_node != root_copy
+        assert app.root_node == [{'id': '3u'}, {'id': '3s', 'sel': 1}, {'id': '3', 'sel': 0.4, 'node': [
+            {'id': '6u', 'sel': 0}, {'id': '6s', 'sel': 1}, {'id': '6', 'sel': 0.5, 'node': [
+                {'id': '9s', 'sel': 1}, {'id': '9', 'node': []}]}]}]
+
+        app.root_node[:] = deepcopy(root_copy)
+        assert app.on_node_extract('3', event_kwargs)
+        assert ast.literal_eval(copied) == [{'id': '6u'}, {'id': '6', 'node': [
+            {'id': '9u'}, {'id': '9', 'node': [{'id': 'yz'}]}]}]
+        assert app.root_node != root_copy
+        assert app.root_node == [{'id': '3u'}, {'id': '3s', 'sel': 1}, {'id': '3', 'sel': 0.4, 'node': [
+            {'id': '6s', 'sel': 1}, {'id': '6', 'node': [
+                {'id': '9s', 'sel': 1}, {'id': '9', 'node': []}]}]}]
+
+    def test_node_extract_export(self, restore_app_env):
+        app = AppTest()
+        app.root_node[:] = [
+            dict(id='3u'), dict(id='3s', sel=1), dict(id='3', sel=0.4, node=[
+                dict(id='6u', sel=0), dict(id='6s', sel=1), dict(id='6', sel=0.5, node=[
+                    dict(id='9u', sel=0), dict(id='9s', sel=1), dict(id='9', sel=0.6, node=[
+                        dict(id='yz')
+                    ])])])]
+        root_copy = deepcopy(app.root_node)
+        cleaned_root_copy = deepcopy(root_copy)
+        app.shrink_node_size(cleaned_root_copy)
+
+        # app.current_node_items = app.root_node
+        # app.flow_id = id_of_flow('open', 'anything')
+        # app.flow_path = []
+
+        event_kwargs = dict(export_path='tests', extract_type='export')
+
+        file_name = os.path.join('tests', NODE_FILE_PREFIX + FLOW_PATH_ROOT_ID + NODE_FILE_EXT)
+        try:
+            assert app.on_node_extract('', event_kwargs)
+            exported = file_content(file_name)
+            assert ast.literal_eval(exported) == [{'id': '3u'}, {'id': '3s', 'sel': 1}, {'id': '3', 'node': [
+                {'id': '6u'}, {'id': '6s', 'sel': 1}, {'id': '6', 'node': [
+                    {'id': '9u'}, {'id': '9s', 'sel': 1}, {'id': '9', 'node': [{'id': 'yz'}]}]}]}]
+            assert app.root_node == root_copy
+            assert ast.literal_eval(exported) == cleaned_root_copy
+        finally:
+            if os.path.exists(file_name):
+                os.remove(file_name)
+
+        file_name = os.path.join('tests', NODE_FILE_PREFIX + '9' + NODE_FILE_EXT)
+        try:
+            assert app.on_node_extract('3' + FLOW_PATH_TEXT_SEP + '6' + FLOW_PATH_TEXT_SEP + '9', event_kwargs)
+            exported = file_content(file_name)
+            assert ast.literal_eval(exported) == [{'id': 'yz'}]
+            assert app.root_node == root_copy
+        finally:
+            if os.path.exists(file_name):
+                os.remove(file_name)
+
+        file_name = os.path.join('tests', NODE_FILE_PREFIX + '6' + NODE_FILE_EXT)
+        try:
+            assert app.on_node_extract('3' + FLOW_PATH_TEXT_SEP + '6', event_kwargs)
+            exported = file_content(file_name)
+            assert ast.literal_eval(exported) == [{'id': '9u'}, {'id': '9s', 'sel': 1}, {'id': '9', 'node': [
+                {'id': 'yz'}]}]
+            assert app.root_node == root_copy
+        finally:
+            if os.path.exists(file_name):
+                os.remove(file_name)
+
+        file_name = os.path.join('tests', NODE_FILE_PREFIX + '3' + NODE_FILE_EXT)
+        try:
+            assert app.on_node_extract('3', event_kwargs)
+            exported = file_content(file_name)
+            assert ast.literal_eval(exported) == [{'id': '6u'}, {'id': '6s', 'sel': 1}, {'id': '6', 'node': [
+                {'id': '9u'}, {'id': '9s', 'sel': 1}, {'id': '9', 'node': [
+                    {'id': 'yz'}]}]}]
+            assert app.root_node == root_copy
+        finally:
+            if os.path.exists(file_name):
+                os.remove(file_name)
+
+    def test_node_info(self, restore_app_env):
+        app = AppTest()
+        app.root_node[:] = [
+            dict(id='3u'), dict(id='3s', sel=1), dict(id='3', sel=0.4, node=[
+                dict(id='6u', sel=0), dict(id='6s', sel=1), dict(id='6', sel=0.5, node=[
+                    dict(id='9u', sel=0), dict(id='9s', sel=1), dict(id='9', sel=0.6, node=[
+                        dict(id='yz')
+                    ])])])]
+
+        flow_path = [id_of_flow('enter', 'item', '3'), id_of_flow('enter', 'item', '6'),
+                     id_of_flow('enter', 'item', '9')]
+        info = app.node_info(flow_path)
+        assert isinstance(info, dict)
+        assert info
+
+        assert info['name'] == "9"
+        assert info['names'] == ['yz']
+        assert info['leaf_names'] == ['yz']
+        assert info['selected_leaf_names'] == []
+        assert info['unselected_leaf_names'] == ['yz']
+
+        assert info['count'] == 1
+        assert info['leaf_count'] == 1
+        assert info['node_count'] == 0
+        assert info['selected_leaf_count'] == 0
+        assert info['unselected_leaf_count'] == 1
+
+        flow_path = [id_of_flow('enter', 'item', '3'), id_of_flow('enter', 'item', '6')]
+        info = app.node_info(flow_path)
+        assert isinstance(info, dict)
+        assert info
+
+        assert info['name'] == '6'
+        assert info['names'] == ['9u', '9s', '9', 'yz']
+        assert info['leaf_names'] == ['9u', '9s', 'yz']
+        assert info['selected_leaf_names'] == ['9s']
+        assert info['unselected_leaf_names'] == ['9u', 'yz']
+
+        assert info['count'] == 4
+        assert info['leaf_count'] == 3
+        assert info['node_count'] == 1
+        assert info['selected_leaf_count'] == 1
+        assert info['unselected_leaf_count'] == 2
+
+        flow_path = [id_of_flow('enter', 'item', '3')]
+        info = app.node_info(flow_path)
+        assert isinstance(info, dict)
+        assert info
+
+        assert info['name'] == "3"
+        assert info['names'] == ['6u', '6s', '6', '9u', '9s', '9', 'yz']
+        assert info['leaf_names'] == ['6u', '6s', '9u', '9s', 'yz']
+        assert info['selected_leaf_names'] == ['6s', '9s']
+        assert info['unselected_leaf_names'] == ['6u', '9u', 'yz']
+
+        assert info['count'] == 7
+        assert info['leaf_count'] == 5
+        assert info['node_count'] == 2
+        assert info['selected_leaf_count'] == 2
+        assert info['unselected_leaf_count'] == 3
+
+        flow_path = []      # ROOT
+        info = app.node_info(flow_path)
+        assert isinstance(info, dict)
+        assert info
+
+        assert info['name'] == FLOW_PATH_ROOT_ID
+        assert info['names'] == ['3u', '3s', '3', '6u', '6s', '6', '9u', '9s', '9', 'yz']
+        assert info['leaf_names'] == ['3u', '3s', '6u', '6s', '9u', '9s', 'yz']
+        assert info['selected_leaf_names'] == ['3s', '6s', '9s']
+        assert info['unselected_leaf_names'] == ['3u', '6u', '9u', 'yz']
+
+        assert info['count'] == 10
+        assert info['leaf_count'] == 7
+        assert info['node_count'] == 3
+        assert info['selected_leaf_count'] == 3
+        assert info['unselected_leaf_count'] == 4
+
     def test_on_node_jump(self, restore_app_env):
         app = AppTest()
         app.root_node[:] = [dict(id='3', node=[dict(id='6', node=[dict(id='9')])])]
@@ -597,11 +915,65 @@ class TestLiszDataMixin:
 
     def test_sub_item_ids(self, restore_app_env):
         app = AppTest()
-        assert app.sub_item_ids('3', True) == list()
+        assert app.sub_item_ids(item_id='3') == list()
 
         app.root_node[:] = [dict(id='3', node=[dict(id='6', node=[dict(id='9')])])]
-        assert app.sub_item_ids('3', False) == ['3', '6', '9']
-        assert app.sub_item_ids('3', True) == ['9']
+        app.current_node_items = app.root_node
+        app.flow_path = []
+
+        assert app.sub_item_ids(leaves_only=False) == ['3', '6', '9']
+        assert app.sub_item_ids(item_id='3', leaves_only=False) == ['6', '9']
+        assert app.sub_item_ids(item_id='3', leaves_only=False, hide_sel_val=True) == ['6', '9']
+        assert app.sub_item_ids(item_id='3', leaves_only=False, hide_sel_val=False) == ['6']
+        assert app.sub_item_ids(node=app.root_node[0]['node'], item_id='6', leaves_only=False) == ['9']
+        assert app.sub_item_ids(node=app.root_node[0]['node'][0]['node'], item_id='9', leaves_only=False) == []
+
+        assert app.sub_item_ids() == ['9']
+        assert app.sub_item_ids(item_id='3') == ['9']
+        assert app.sub_item_ids(item_id='3', hide_sel_val=True) == ['9']
+        assert app.sub_item_ids(item_id='3', hide_sel_val=False) == []
+        assert app.sub_item_ids(node=app.root_node[0]['node'], item_id='6') == ['9']
+        assert app.sub_item_ids(node=app.root_node[0]['node'], item_id='6', hide_sel_val=True) == ['9']
+        assert app.sub_item_ids(node=app.root_node[0]['node'], item_id='6', hide_sel_val=False) == []
+        assert app.sub_item_ids(node=app.root_node[0]['node'][0]['node'], item_id='9') == []
+
+        assert app.sub_item_ids(item_id='abc') == []
+        assert app.sub_item_ids(item_id='9') == []
+
+        app.root_node[:] = [
+            dict(id='3u'), dict(id='3s', sel=1), dict(id='3', sel=0.4, node=[
+                dict(id='6u', sel=0), dict(id='6s', sel=1), dict(id='6', sel=0.5, node=[
+                    dict(id='9u', sel=0), dict(id='9s', sel=1), dict(id='9', sel=0.6, node=[
+                        dict(id='yz')
+                    ])])])]
+
+        assert app.sub_item_ids(leaves_only=False) == ['3u', '3s', '3', '6u', '6s', '6', '9u', '9s', '9', 'yz']
+        assert app.sub_item_ids(item_id='3', leaves_only=False) == ['6u', '6s', '6', '9u', '9s', '9', 'yz']
+        assert app.sub_item_ids(item_id='3', leaves_only=False, hide_sel_val=True) == ['6u', '6', '9u', '9', 'yz']
+        assert app.sub_item_ids(item_id='3', leaves_only=False, hide_sel_val=False) == ['6s', '6', '9s', '9']
+        assert app.sub_item_ids(node=app.root_node[2]['node'], item_id='6', leaves_only=False
+                                ) == ['9u', '9s', '9', 'yz']
+        assert app.sub_item_ids(node=app.root_node[2]['node'][2]['node'], item_id='9', leaves_only=False) == ['yz']
+        assert app.sub_item_ids(node=app.root_node[2]['node'][2]['node'], item_id='9', leaves_only=False,
+                                hide_sel_val=True) == ['yz']
+        assert app.sub_item_ids(node=app.root_node[2]['node'][2]['node'], item_id='9', leaves_only=False,
+                                hide_sel_val=False) == []
+
+        assert app.sub_item_ids() == ['3u', '3s', '6u', '6s', '9u', '9s', 'yz']
+        assert app.sub_item_ids(hide_sel_val=True) == ['3u', '6u', '9u', 'yz']
+        assert app.sub_item_ids(hide_sel_val=False) == ['3s', '6s', '9s']
+        assert app.sub_item_ids(item_id='3') == ['6u', '6s', '9u', '9s', 'yz']
+        assert app.sub_item_ids(item_id='3', hide_sel_val=True) == ['6u', '9u', 'yz']
+        assert app.sub_item_ids(item_id='3', hide_sel_val=False) == ['6s', '9s']
+        assert app.sub_item_ids(node=app.root_node[2]['node'], item_id='6') == ['9u', '9s', 'yz']
+        assert app.sub_item_ids(node=app.root_node[2]['node'], item_id='6', hide_sel_val=True) == ['9u', 'yz']
+        assert app.sub_item_ids(node=app.root_node[2]['node'], item_id='6', hide_sel_val=False) == ['9s']
+        assert app.sub_item_ids(node=app.root_node[2]['node'][2]['node'], item_id='9') == ['yz']
+        assert app.sub_item_ids(node=app.root_node[2]['node'][2]['node'], item_id='9', hide_sel_val=True) == ['yz']
+        assert app.sub_item_ids(node=app.root_node[2]['node'][2]['node'], item_id='9', hide_sel_val=False) == []
+
+        assert app.sub_item_ids(item_id='abc') == []
+        assert app.sub_item_ids(item_id='9') == []
 
     def test_toggle_item_sel(self, restore_app_env):
         app = AppTest()
