@@ -7,8 +7,9 @@ import pytest
 
 from de.core import file_content
 from ae.gui_app import id_of_flow, MainAppBase
-from ae.lisz_app_data import FLOW_PATH_ROOT_ID, FLOW_PATH_TEXT_SEP, NODE_FILE_EXT, NODE_FILE_PREFIX, \
-    check_item_id, correct_item_id, LiszDataMixin
+from ae.lisz_app_data import (FLOW_PATH_ROOT_ID, FLOW_PATH_TEXT_SEP, IMPORT_NODE_MAX_FILE_LEN, IMPORT_NODE_MAX_ITEMS,
+                              NODE_FILE_EXT, NODE_FILE_PREFIX,
+                              check_item_id, correct_item_id, node_from_literal, LiszDataMixin)
 
 
 class AppTest(MainAppBase, LiszDataMixin):
@@ -55,6 +56,24 @@ class TestHelperFunctions:
         assert FLOW_PATH_TEXT_SEP not in correct_item_id("abc" + FLOW_PATH_TEXT_SEP + "tst")
         assert correct_item_id(FLOW_PATH_TEXT_SEP) != ""
         assert correct_item_id(FLOW_PATH_TEXT_SEP) != FLOW_PATH_TEXT_SEP
+
+    def test_node_from_literal(self, restore_app_env):
+        assert node_from_literal("tst") == [dict(id="tst")]
+        assert node_from_literal("tst\ntst2") == [{'id': 'tst'}, {'id': 'tst2'}]
+        assert node_from_literal("tst\rtst2") == [{'id': 'tst'}, {'id': 'tst2'}]
+        assert node_from_literal("tst\r\ntst2") == [{'id': 'tst'}, {'id': 'tst2'}]
+
+        assert node_from_literal("{}") == [{}]
+        assert node_from_literal("{'id': '3'}") == [{'id': '3'}]
+        assert node_from_literal(repr(dict(id='a'))) == [{'id': 'a'}]
+
+        assert node_from_literal("[]") == []
+        assert node_from_literal("[{'id': '3'}]") == [{'id': '3'}]
+        assert node_from_literal(repr([dict(id='a')])) == [{'id': 'a'}]
+
+        # empty list on syntax error
+        assert not node_from_literal("[")
+        assert not node_from_literal("{")
 
 
 class TestLiszDataMixin:
@@ -132,22 +151,6 @@ class TestLiszDataMixin:
         app.current_node_items = [dict(id='3'), dict(id='6'), dict(id='9'), ]
         app.delete_item('6')
         assert app.current_node_items == [dict(id='3'), dict(id='9'), ]
-
-    def test_current_item_or_node_from_literal(self, restore_app_env):
-        app = AppTest()
-
-        assert app.current_item_or_node_from_literal("tst") == [dict(id="tst")]
-        assert app.current_item_or_node_from_literal("tst\ntst2") == [{'id': 'tst'}, {'id': 'tst2'}]
-        assert app.current_item_or_node_from_literal("tst\rtst2") == [{'id': 'tst'}, {'id': 'tst2'}]
-        assert app.current_item_or_node_from_literal("tst\r\ntst2") == [{'id': 'tst'}, {'id': 'tst2'}]
-
-        assert app.current_item_or_node_from_literal("{}") == [{}]
-        assert app.current_item_or_node_from_literal("{'id': '3'}") == [{'id': '3'}]
-        assert app.current_item_or_node_from_literal(repr(dict(id='a'))) == [{'id': 'a'}]
-
-        assert app.current_item_or_node_from_literal("[]") == []
-        assert app.current_item_or_node_from_literal("[{'id': '3'}]") == [{'id': '3'}]
-        assert app.current_item_or_node_from_literal(repr([dict(id='a')])) == [{'id': 'a'}]
 
     def test_current_item_or_node_literal(self, restore_app_env):
         app = AppTest()
@@ -440,30 +443,156 @@ class TestLiszDataMixin:
         app.focus_neighbour_item(-1)
         assert app.flow_id == id_of_flow('focus', 'item', '0')
 
-    def test_import_nodes(self, restore_app_env):
+    def test_importable_node_files(self, restore_app_env):
         app = AppTest()
 
-        assert app.import_nodes(chr(0) + ', :invalid * < path >:')
-        assert not app.current_node_items
+        name = 'check'
+        imp_file = os.path.join('tests', f'node_{name}.txt')
+        id1, id2 = 'test id to import', 'another item'
+        node = [{'id': id1}, {'id': id2}]
+        try:
+            with open(imp_file, 'w') as f:
+                f.write(repr(node))
+            node_file_info = app.importable_node_files(folder_path='tests')
+            assert len(node_file_info) == 1
+            assert node_file_info[0] == (name, node, imp_file, "")
+        finally:
+            if os.path.exists(imp_file):
+                os.remove(imp_file)
+
+    def test_importable_node_files_empty_node(self, restore_app_env):
+        app = AppTest()
 
         imp_file = os.path.join('tests', 'node_ROOT.txt')
         try:
             with open(imp_file, 'w') as f:
                 f.write("[]")
-            assert not app.import_nodes('tests')
-            assert app.current_node_items
-            assert len(app.current_node_items) == 1
-            assert app.current_node_items[0]['id'] == 'imported node ROOT'
-            assert app.current_node_items[0]['node'] == []
-
-            errors = app.import_nodes('tests')
-            assert errors
-            assert len(errors) == 1
-            assert imp_file in errors[0]
-            assert 'exists already' in errors[0]
+            node_file_info = app.importable_node_files(folder_path='tests')
+            assert len(node_file_info) == 1
+            assert node_file_info[0][:3] == ('ROOT', [], imp_file)
+            assert node_file_info[0][3]         # == error message: 'invalid file content or empty file'
         finally:
             if os.path.exists(imp_file):
                 os.remove(imp_file)
+
+    def test_importable_node_files_invalid_file(self, restore_app_env):
+        app = AppTest()
+
+        with pytest.raises(ValueError):
+            app.importable_node_files(folder_path=chr(0) + ', :invalid * < path >:')
+
+    def test_import_file_info(self, restore_app_env):
+        app = AppTest()
+
+        name = 'info'
+        imp_file = os.path.join('tests', f'node_{name}.txt')
+        id1, id2 = 'test id to import', 'another item'
+        node = [{'id': id1}, {'id': id2}]
+        try:
+            with open(imp_file, 'w') as f:
+                f.write(repr(node))
+            node_file_info = app.import_file_info(imp_file)
+            assert len(node_file_info) == 4
+            assert node[0]['id'] == id1
+            assert node[1]['id'] == id2
+            assert node_file_info == (name, node, imp_file, "")
+        finally:
+            if os.path.exists(imp_file):
+                os.remove(imp_file)
+
+    def test_import_file_info_file_not_specified(self, restore_app_env):
+        app = AppTest()
+
+        name = 'info'
+        imp_file = os.path.join('tests', f'node_{name}.txt')
+        id1, id2 = 'test id to import', 'another item'
+        node = [{'id': id1}, {'id': id2}]
+        try:
+            with open(imp_file, 'w') as f:
+                f.write(repr(node))
+            node_file_info = app.import_file_info('tests')  # missing file name
+            assert len(node_file_info) == 4
+            assert not node_file_info[1]
+            assert node_file_info[3]
+        finally:
+            if os.path.exists(imp_file):
+                os.remove(imp_file)
+
+    def test_import_file_info_too_big(self, restore_app_env):
+        app = AppTest()
+
+        name = 'info'
+        imp_file = os.path.join('tests', f'node_{name}.txt')
+        item_lit = "{'id': 'test'}, "
+        node_lit = "[" + item_lit * int(IMPORT_NODE_MAX_FILE_LEN / (len(item_lit) - 1)) + "]"
+        assert isinstance(ast.literal_eval(node_lit), list)
+        assert len(node_lit) > IMPORT_NODE_MAX_FILE_LEN
+        try:
+            with open(imp_file, 'w') as f:
+                f.write(node_lit)
+            node_file_info = app.import_file_info(imp_file)
+            assert len(node_file_info) == 4
+            assert not node_file_info[1]
+            assert node_file_info[3]
+        finally:
+            if os.path.exists(imp_file):
+                os.remove(imp_file)
+
+    def test_import_file_info_too_much_nodes(self, restore_app_env):
+        app = AppTest()
+
+        name = 'info'
+        imp_file = os.path.join('tests', f'node_{name}.txt')
+        item_lit = "{'id': 'test'}, "
+        node_lit = "[" + item_lit * (IMPORT_NODE_MAX_ITEMS + 1) + "]"
+        node = ast.literal_eval(node_lit)
+        assert isinstance(node, list)
+        assert len(node) > IMPORT_NODE_MAX_ITEMS
+        try:
+            with open(imp_file, 'w') as f:
+                f.write(node_lit)
+            node_file_info = app.import_file_info(imp_file)
+            assert len(node_file_info) == 4
+            assert not node_file_info[1]
+            assert node_file_info[3]
+        finally:
+            if os.path.exists(imp_file):
+                os.remove(imp_file)
+
+    def test_import_items(self, restore_app_env):
+        app = AppTest()
+
+        id1, id2 = 'test id to import', 'another item'
+        node = [{'id': id1}, {'id': id2}]
+        assert not app.current_node_items
+
+        assert not app.import_items(node)
+        assert len(app.current_node_items) == len(node)
+        assert app.current_node_items == node
+
+        assert app.import_items(node)       # check prevention of duplicates
+        assert len(app.current_node_items) == len(node)
+        assert app.current_node_items == node
+
+    def test_import_node(self, restore_app_env):
+        app = AppTest()
+
+        id1, id2 = 'test id to import', 'another item'
+        node = [{'id': id1}, {'id': id2}]
+        assert not app.current_node_items
+
+        assert not app.import_node('ori', node)
+        assert len(app.current_node_items) == 1
+        assert app.current_node_items[0]['id'] == 'ori'
+        assert app.current_node_items[0]['node'][0]['id'] == id1
+
+        assert not app.import_node('dup', node)
+        assert len(app.current_node_items) == 2
+        assert app.current_node_items[0]['id'] == 'dup'
+        assert app.current_node_items[0]['node'][0]['id'] == id1
+
+        assert app.import_node('dup', node)     # check prevention of duplicates
+        assert len(app.current_node_items) == 2
 
     def test_item_by_id(self, restore_app_env):
         app = AppTest()
@@ -814,11 +943,10 @@ class TestLiszDataMixin:
 
         flow_path = [id_of_flow('enter', 'item', '3'), id_of_flow('enter', 'item', '6'),
                      id_of_flow('enter', 'item', '9')]
-        info = app.node_info(flow_path)
+        info = app.node_info(app.flow_path_node(flow_path))
         assert isinstance(info, dict)
         assert info
 
-        assert info['name'] == "9"
         assert info['names'] == ['yz']
         assert info['leaf_names'] == ['yz']
         assert info['selected_leaf_names'] == []
@@ -831,11 +959,10 @@ class TestLiszDataMixin:
         assert info['unselected_leaf_count'] == 1
 
         flow_path = [id_of_flow('enter', 'item', '3'), id_of_flow('enter', 'item', '6')]
-        info = app.node_info(flow_path)
+        info = app.node_info(app.flow_path_node(flow_path))
         assert isinstance(info, dict)
         assert info
 
-        assert info['name'] == '6'
         assert info['names'] == ['9u', '9s', '9', 'yz']
         assert info['leaf_names'] == ['9u', '9s', 'yz']
         assert info['selected_leaf_names'] == ['9s']
@@ -848,11 +975,10 @@ class TestLiszDataMixin:
         assert info['unselected_leaf_count'] == 2
 
         flow_path = [id_of_flow('enter', 'item', '3')]
-        info = app.node_info(flow_path)
+        info = app.node_info(app.flow_path_node(flow_path))
         assert isinstance(info, dict)
         assert info
 
-        assert info['name'] == "3"
         assert info['names'] == ['6u', '6s', '6', '9u', '9s', '9', 'yz']
         assert info['leaf_names'] == ['6u', '6s', '9u', '9s', 'yz']
         assert info['selected_leaf_names'] == ['6s', '9s']
@@ -865,11 +991,10 @@ class TestLiszDataMixin:
         assert info['unselected_leaf_count'] == 3
 
         flow_path = []      # ROOT
-        info = app.node_info(flow_path)
+        info = app.node_info(app.flow_path_node(flow_path))
         assert isinstance(info, dict)
         assert info
 
-        assert info['name'] == FLOW_PATH_ROOT_ID
         assert info['names'] == ['3u', '3s', '3', '6u', '6s', '6', '9u', '9s', '9', 'yz']
         assert info['leaf_names'] == ['3u', '3s', '6u', '6s', '9u', '9s', 'yz']
         assert info['selected_leaf_names'] == ['3s', '6s', '9s']
