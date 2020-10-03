@@ -21,9 +21,13 @@ class AppTest(MainAppBase, LiszDataMixin):
 
     def on_app_init(self):
         """ initialize needed app instance attributes with empty test default values. """
+        super().on_app_init()
         self.root_node = list()
         self.current_node_items = self.root_node
         self.filtered_indexes = list()
+
+    def on_app_start(self):
+        super().on_app_start()  # needed for to call LiszDataMixin.on_start_up() because is mixed in after MainAppBase
 
     def init_app(self, **kwargs) -> Tuple[Optional[Callable], Optional[Callable]]:
         """
@@ -632,6 +636,11 @@ class TestLiszDataMixin:
     def test_on_app_init_mixin_instance(self, restore_app_env):
         app = AppTest()
         super(AppTest, app).on_app_init()
+        assert app.current_node_items == list()
+
+    def test_on_app_start(self, restore_app_env):
+        app = AppTest()
+        app.on_app_start()
         assert app.current_node_items == list()
 
     def test_on_app_state_key_save(self, restore_app_env):

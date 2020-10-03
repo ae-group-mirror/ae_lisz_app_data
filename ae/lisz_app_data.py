@@ -169,7 +169,7 @@ from ae.i18n import get_f_string                                                
 from ae.gui_app import id_of_flow, flow_action, flow_key, replace_flow_action   # type: ignore
 
 
-__version__ = '0.1.22'
+__version__ = '0.1.23'
 
 
 FLOW_PATH_ROOT_ID = 'ROOT'  #: pseudo item id needed for flow path jumper and for drop onto leave item button
@@ -786,10 +786,6 @@ class LiszDataMixin(ABC):
         node_count = count - leaf_count                         # noqa: F841
 
         return {k: v for k, v in locals().items() if not what or k in what}
-
-    def on_app_init(self):
-        """ initialize self.current_node_items from flow_id/flow_path saved on last app stop. """
-        self.refresh_current_node_items_from_flow_path()
 
     def on_app_state_root_node_save(self, root_node: LiszNode) -> LiszNode:
         """ shrink root_node app state variable before it get saved to the config file. """
