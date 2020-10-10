@@ -27,7 +27,8 @@ class AppTest(MainAppBase, LiszDataMixin):
         self.filtered_indexes = list()
 
     def on_app_start(self):
-        super().on_app_start()  # needed for to call LiszDataMixin.on_start_up() because is mixed in after MainAppBase
+        """ needed for to test call LiszDataMixin.on_start_up() because is mixed in after MainAppBase. """
+        super().on_app_start()
 
     def init_app(self, **kwargs) -> Tuple[Optional[Callable], Optional[Callable]]:
         """
@@ -426,8 +427,8 @@ class TestLiszDataMixin:
     def test_focus_neighbour_item_set_focus(self, restore_app_env):
         app = AppTest()
         app.root_node[:] = [dict(id='3', node=[dict(id='6', node=[dict(id='9')])])]
-        app.filtered_indexes = (0,)
-        app.flow_id = id_of_flow('', '')
+        app.filtered_indexes = (0, )
+        app.flow_id = id_of_flow('')
         app.focus_neighbour_item(1)
         assert app.flow_id == id_of_flow('focus', 'item', '3')
 
@@ -673,7 +674,7 @@ class TestLiszDataMixin:
         app.flow_id = id_of_flow('focus', 'item', '69')
         assert app.on_key_press('Shift', 'r')
         assert app.flow_path == list()
-        assert app.flow_id == id_of_flow('', '')
+        assert app.flow_id == id_of_flow('')
 
     def test_on_key_press_pass(self, restore_app_env):
         app = AppTest()
@@ -1032,7 +1033,7 @@ class TestLiszDataMixin:
         app.root_node[:] = [dict(id='3', node=[dict(id='6', node=[dict(id='9')])])]
         app.flow_id = id_of_flow('focus', 'item', '3')
         app.refresh_all()
-        assert app.flow_id == id_of_flow('', '')
+        assert app.flow_id == id_of_flow('')
 
         app.flow_id = id_of_flow('focus', 'item', '3')
         app.filtered_indexes = (0, )

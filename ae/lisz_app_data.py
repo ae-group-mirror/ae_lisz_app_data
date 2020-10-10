@@ -169,7 +169,7 @@ from ae.i18n import get_f_string                                                
 from ae.gui_app import id_of_flow, flow_action, flow_key, replace_flow_action   # type: ignore
 
 
-__version__ = '0.1.23'
+__version__ = '0.1.24'
 
 
 FLOW_PATH_ROOT_ID = 'ROOT'  #: pseudo item id needed for flow path jumper and for drop onto leave item button
@@ -909,7 +909,7 @@ class LiszDataMixin(ABC):
     def on_item_sel_change(self, item_id: str, event_kwargs: dict) -> bool:
         """ toggle, set or reset in the current node the selection of a leaf item or of the sub-leaves of a node item.
 
-        :param item_id:         item id of the leaf to toggle selection for.
+        :param item_id:         item id of the leaf/node to toggle selection for.
         :param event_kwargs:    event kwargs, containing a `set_sel_to` key with a boolean value, where
                                 True will select and False deselect the item (or the sub-items if the item is a
                                 non-empty sub-node).
@@ -994,8 +994,9 @@ class LiszDataMixin(ABC):
         if self.flow_path_action(flow_path) == 'enter' and self.flow_path_action() == 'open':
             flow_path.append(self.flow_path[-1])
 
-        self.change_app_state('flow_path', flow_path, send_event=False)
-        event_kwargs['flow_id'] = id_of_flow('', '')
+        self.change_app_state('flow_path', flow_path)
+        # noinspection PyAttributeOutsideInit
+        event_kwargs['flow_id'] = self._last_focus_flow_id = id_of_flow('')     # reset _last_focus_flow_id of last node
         self.play_sound(id_of_flow('enter', 'item'))
 
         return True
@@ -1018,7 +1019,7 @@ class LiszDataMixin(ABC):
             if flow_action(flow_id) == 'focus':
                 item_idx = self.find_item_index(flow_key(flow_id))
                 if item_idx not in self.filtered_indexes:
-                    flow_id = id_of_flow('', '')  # reset flow id because last focused item got filtered/deleted by user
+                    flow_id = id_of_flow('')  # reset flow id because last focused item got filtered/deleted by user
 
             self.change_app_state('flow_id', flow_id, send_event=False)     # correct flow or restore silently
 
