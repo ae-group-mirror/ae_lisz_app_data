@@ -169,7 +169,7 @@ from ae.i18n import get_f_string                                                
 from ae.gui_app import id_of_flow, flow_action, flow_key, replace_flow_action   # type: ignore
 
 
-__version__ = '0.1.24'
+__version__ = '0.1.25'
 
 
 FLOW_PATH_ROOT_ID = 'ROOT'  #: pseudo item id needed for flow path jumper and for drop onto leave item button
@@ -875,24 +875,26 @@ class LiszDataMixin(ABC):
 
         return True         # key press processed
 
-    def on_item_enter(self, _key: str, _event_kwargs: dict) -> bool:
+    def on_item_enter(self, _key: str, event_kwargs: dict) -> bool:
         """ entering sub node from current node.
 
         :param _key:            flow key (item id).
-        :param _event_kwargs:   event kwargs.
+        :param event_kwargs:    event kwargs.
         :return:                True for to process/change flow id.
         """
         self.play_sound(id_of_flow('enter', 'item'))
+        event_kwargs['changed_event_name'] = 'refresh_all'
         return True
 
-    def on_item_leave(self, _key: str, _event_kwargs: dict) -> bool:
+    def on_item_leave(self, _key: str, event_kwargs: dict) -> bool:
         """ leaving sub node, setting current node to parent node.
 
         :param _key:            flow key (item id).
-        :param _event_kwargs:   event kwargs.
+        :param event_kwargs:    event kwargs.
         :return:                True for to process/change flow id.
         """
         self.play_sound(id_of_flow('leave', 'item'))
+        event_kwargs['changed_event_name'] = 'refresh_all'
         return True
 
     def on_item_sel_toggle(self, item_id: str, event_kwargs: dict) -> bool:
@@ -998,11 +1000,12 @@ class LiszDataMixin(ABC):
         # noinspection PyAttributeOutsideInit
         event_kwargs['flow_id'] = self._last_focus_flow_id = id_of_flow('')     # reset _last_focus_flow_id of last node
         self.play_sound(id_of_flow('enter', 'item'))
+        event_kwargs['changed_event_name'] = 'refresh_all'
 
         return True
 
     def refresh_all(self):
-        """ refresh currently displayed items after changing current node. """
+        """ changed flow event handler refreshing currently displayed items after changing current node/flow path. """
         assert not self._refreshing_data
         self._refreshing_data = True
         try:
