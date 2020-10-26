@@ -115,8 +115,12 @@ class TestLiszDataMixin:
 
         assert app.add_item(dict(id='3')) == ""
         assert app.add_item(dict(id='6')) == ""
-        assert "ignorable" in app.add_item(dict(id='6', node=[dict(id='12')]))
-        assert "ignorable" in app.add_item(dict(id='6', node=[dict(id='12', node=[])]))
+        # duplicate node ids are ignored (only returning (ignorable) error if debug_level is set)
+        assert app.add_item(dict(id='6', node=[dict(id='12')])) == ""
+        # on duplicate leaf id add_item() is returning a error message
+        assert not app.add_item(dict(id='6', node=[dict(id='12')])) == ""
+        # again if we overwrite a leaf with a node of the same id then no error get returned (if debug_level is not set)
+        assert app.add_item(dict(id='6', node=[dict(id='12', node=[])])) == ""
 
         assert app.current_node_items == [dict(id='6', node=[dict(id='12', node=[])]), dict(id='3')]
 
