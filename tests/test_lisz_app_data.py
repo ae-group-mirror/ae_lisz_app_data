@@ -360,38 +360,48 @@ class TestLiszDataMixin:
         assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'),
                                         id_of_flow('enter', 'item', '6'),))) == [{'id': 'xx'}]
 
-    def test_flow_path_node_fix_non_enter_without_strict(self, restore_app_env):
+    def test_flow_path_node_non_enter(self, restore_app_env):
         app = AppTest()
         app.root_node[:] = [dict(id='3', node=[dict(id='6', node=[])])]
         assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'), ))) == [{'id': '6', 'node': []}]
         assert app.flow_path_node(list((id_of_flow('xyz', 'item', '3'), ))) == app.root_node
         assert app.flow_path_node(list((id_of_flow('xyz', 'item', '3'),
-                                        id_of_flow('enter', 'item', '6'), ))) == app.root_node
+                                        id_of_flow('enter', 'item', '6'), ))) == list()
 
     def test_flow_path_node_fix_non_node(self, restore_app_env):
         app = AppTest()
         app.root_node[:] = [dict(id='3', node=[dict(id='6')])]
         assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'),))) == [{'id': '6'}]
         assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'),
-                                        id_of_flow('enter', 'item', '6'),))) == [dict(id='6')]
+                                        id_of_flow('enter', 'item', '6'),))) == list()
 
     def test_flow_path_node_strict(self, restore_app_env):
         app = AppTest()
-        app.root_node[:] = [dict(id='3', node=[dict(id='6', node=[])])]
-        assert app.flow_path_node(list((id_of_flow('show', 'item', '3'),
-                                        id_of_flow('enter', 'item', '6'),)), strict=True) == list()
+        tst_list = list()
+        app.root_node[:] = [dict(id='3', node=[dict(id='6', node=tst_list)])]
+        assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'),
+                                        id_of_flow('enter', 'item', '6'),))) is tst_list
+
+    def test_flow_path_node_repair_create(self, restore_app_env):
+        app = AppTest()
+        app.root_node[:] = list()
+        assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'),)), create=True) == list()
+        assert app.root_node == [dict(id='3', node=[])]
+
+        app.root_node[:] = list()
+        assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'),
+                                        id_of_flow('enter', 'item', '6'),)), create=True) == list()
+        assert app.root_node == [dict(id='3', node=[dict(id='6', node=[])])]
+
+        app.root_node[:] = [dict(id='3')]
+        assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'),
+                                        id_of_flow('enter', 'item', '6'),)), create=True) == list()
+        assert app.root_node == [dict(id='3', node=[dict(id='6', node=[])])]
 
         app.root_node[:] = [dict(id='3', node=[dict(id='6')])]
         assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'),
-                                        id_of_flow('enter', 'item', '6'),)), strict=True) == list()
-
-        app.root_node[:] = [dict(id='3', node=[dict(id='6', node=[])])]
-        assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'),)), strict=True) == [{'id': '6', 'node': []}]
-        assert app.flow_path_node(list((id_of_flow('enter', 'item', 'x'),)), strict=True) == list()
-        assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'),
-                                        id_of_flow('enter', 'item', 'x'),)), strict=True) == list()
-        assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'),
-                                        id_of_flow('enter', 'item', '6'),)), strict=True) == list()
+                                        id_of_flow('enter', 'item', '6'),)), create=True) == list()
+        assert app.root_node == [dict(id='3', node=[dict(id='6', node=[])])]
 
     def test_flow_path_quick_jump_nodes(self, restore_app_env):
         app = AppTest()
@@ -636,7 +646,7 @@ class TestLiszDataMixin:
     def test_item_by_id_invalid(self, restore_app_env):
         app = AppTest()
         app.root_node[:] = [dict(id='0'), dict(id='3', node=[dict(id='69', node=[dict(id='999')])]), dict(id='6')]
-        assert app.item_by_id('x') == dict(id='')
+        assert app.item_by_id('x') == dict(id='x')
 
     def test_move_item_within_same_node(self, restore_app_env):
         app = AppTest()
