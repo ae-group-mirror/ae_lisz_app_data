@@ -2,7 +2,7 @@
 import ast
 import os
 from copy import deepcopy
-from typing import Tuple, Optional, Callable, cast
+from typing import Any, Callable, Optional, Tuple, cast
 import pytest
 
 from de.core import file_content
@@ -16,9 +16,17 @@ from ae.lisz_app_data import (FLOW_PATH_ROOT_ID, FLOW_PATH_TEXT_SEP, IMPORT_NODE
 class AppTest(MainAppBase, LiszDataMixin):
     """ app test class """
 
-    def refresh_node_widgets(self):
-        """ redraw widgets for each item of the current node. """
-        pass
+    def call_method_delayed(self, delay: float, method: str, *args, **kwargs) -> Any:
+        """ redirect to direct call for unit testing. """
+        self.call_method(method, *args, **kwargs)
+
+    def init_app(self, **kwargs) -> Tuple[Optional[Callable], Optional[Callable]]:
+        """
+
+        :param kwargs:
+        :return:
+        """
+        return None, None
 
     def on_app_init(self):
         """ initialize needed app instance attributes with empty test default values. """
@@ -31,13 +39,8 @@ class AppTest(MainAppBase, LiszDataMixin):
         """ needed for to test call LiszDataMixin.on_start_up() because is mixed in after MainAppBase. """
         super().on_app_start()
 
-    def init_app(self, **kwargs) -> Tuple[Optional[Callable], Optional[Callable]]:
-        """
-
-        :param kwargs:
-        :return:
-        """
-        return None, None
+    def refresh_node_widgets(self):
+        """ redraw widgets for each item of the current node. """
 
 
 class TestHelperFunctions:
