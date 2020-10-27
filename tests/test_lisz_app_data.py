@@ -349,13 +349,20 @@ class TestLiszDataMixin:
     def test_flow_path_from_text_deep(self, restore_app_env):
         app = AppTest()
         app.root_node[:] = [dict(id='3', node=[dict(id='6', node=[])])]
-        assert app.flow_path_from_text('3 / 6') == list((id_of_flow('enter', 'item', '3'),
-                                                         id_of_flow('enter', 'item', '6'),))
+        assert app.flow_path_from_text('3' + FLOW_PATH_TEXT_SEP + '6') == list((id_of_flow('enter', 'item', '3'),
+                                                                                id_of_flow('enter', 'item', '6'),))
 
     def test_flow_path_from_text_single_fix(self, restore_app_env):
         app = AppTest()
         app.root_node[:] = [dict(id='3')]
         assert app.flow_path_from_text('3') == list()
+
+    def test_flow_path_from_text_skip_check(self, restore_app_env):
+        app = AppTest()
+        app.root_node[:] = [dict(id='3')]
+        assert app.flow_path_from_text('3' + FLOW_PATH_TEXT_SEP + '6', skip_check=True) == list(
+            (id_of_flow('enter', 'item', '3'),
+             id_of_flow('enter', 'item', '6'),))
 
     def test_flow_path_node(self, restore_app_env):
         app = AppTest()
