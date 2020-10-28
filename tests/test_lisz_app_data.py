@@ -9,7 +9,8 @@ from de.core import file_content
 from ae.gui_app import id_of_flow, MainAppBase
 from ae.lisz_app_data import (FLOW_PATH_ROOT_ID, FLOW_PATH_TEXT_SEP, IMPORT_NODE_MAX_FILE_LEN, IMPORT_NODE_MAX_ITEMS,
                               NODE_FILE_EXT, NODE_FILE_PREFIX,
-                              check_item_id, correct_item_id, item_sel_filter, item_unsel_filter, node_from_literal,
+                              check_item_id, correct_item_id, flow_path_items_from_text, item_sel_filter,
+                              item_unsel_filter, node_from_literal,
                               LiszDataMixin)
 
 
@@ -65,6 +66,28 @@ class TestHelperFunctions:
         assert FLOW_PATH_TEXT_SEP not in correct_item_id("abc" + FLOW_PATH_TEXT_SEP + "tst")
         assert correct_item_id(FLOW_PATH_TEXT_SEP) != ""
         assert correct_item_id(FLOW_PATH_TEXT_SEP) != FLOW_PATH_TEXT_SEP
+
+    def test_flow_path_items_from_text(self):
+        assert flow_path_items_from_text("") == ("", list())
+
+        flow_path_text = "flow" + FLOW_PATH_TEXT_SEP + "path"
+
+        dict_lit = "{'id': 'tst'}"
+        assert flow_path_items_from_text(flow_path_text + "\n" + dict_lit) \
+               == (flow_path_text, [ast.literal_eval(dict_lit)])
+
+        list_lit = "[{'id': 'tst'}]"
+        assert flow_path_items_from_text(flow_path_text + "\n" + dict_lit) \
+               == (flow_path_text, ast.literal_eval(list_lit))
+
+        assert flow_path_items_from_text("id1\nid2\nid3") == ("", [dict(id='id1'), dict(id='id2'), dict(id='id3')])
+
+        # no exception if dict() get used instead of real dict literal (interpreted as item/leaf id)
+        assert flow_path_items_from_text("dict(a=1, b=2)") == ("", [{'id': 'dict(a=1, b=2)'}])
+
+        # also no exception but empty node returned if dict/list literals are erroneous
+        assert flow_path_items_from_text("{wrong syntax") == ("", list())
+        assert flow_path_items_from_text("[wrong syntax") == ("", list())
 
     def test_item_sel_filter(self):
         assert not item_sel_filter(dict(id='3'))
