@@ -10,7 +10,7 @@ from ae.gui_app import id_of_flow, MainAppBase
 from ae.lisz_app_data import (FLOW_PATH_ROOT_ID, FLOW_PATH_TEXT_SEP, IMPORT_NODE_MAX_FILE_LEN, IMPORT_NODE_MAX_ITEMS,
                               NODE_FILE_EXT, NODE_FILE_PREFIX,
                               check_item_id, correct_item_id, flow_path_items_from_text, item_sel_filter,
-                              item_unsel_filter, node_from_literal,
+                              item_unsel_filter,
                               LiszDataMixin)
 
 
@@ -100,24 +100,6 @@ class TestHelperFunctions:
         assert not item_unsel_filter(dict(id='6', sel=1))
         assert item_unsel_filter(dict(id='9', node=[dict(id=12, sel=0)]))
         assert not item_unsel_filter(dict(id='9', node=[dict(id=12, sel=1)]))
-
-    def test_node_from_literal(self):
-        assert node_from_literal("tst") == [dict(id="tst")]
-        assert node_from_literal("tst\ntst2") == [{'id': 'tst'}, {'id': 'tst2'}]
-        assert node_from_literal("tst\rtst2") == [{'id': 'tst'}, {'id': 'tst2'}]
-        assert node_from_literal("tst\r\ntst2") == [{'id': 'tst'}, {'id': 'tst2'}]
-
-        assert node_from_literal("{}") == [{}]
-        assert node_from_literal("{'id': '3'}") == [{'id': '3'}]
-        assert node_from_literal(repr(dict(id='a'))) == [{'id': 'a'}]
-
-        assert node_from_literal("[]") == []
-        assert node_from_literal("[{'id': '3'}]") == [{'id': '3'}]
-        assert node_from_literal(repr([dict(id='a')])) == [{'id': 'a'}]
-
-        # empty list on syntax error
-        assert not node_from_literal("[")
-        assert not node_from_literal("{")
 
 
 class TestLiszDataMixin:
