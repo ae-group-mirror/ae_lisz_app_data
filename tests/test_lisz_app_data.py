@@ -81,9 +81,26 @@ class TestHelperFunctions:
                == (flow_path_text, ast.literal_eval(list_lit))
 
         assert flow_path_items_from_text("id1\nid2\nid3") == ("", [dict(id='id1'), dict(id='id2'), dict(id='id3')])
+        assert flow_path_items_from_text("tst") == ("", [dict(id="tst")])
+        assert flow_path_items_from_text("tst\ntst2") == ("", [{'id': 'tst'}, {'id': 'tst2'}])
+        assert flow_path_items_from_text("tst\rtst2") == ("", [{'id': 'tst'}, {'id': 'tst2'}])
+        assert flow_path_items_from_text("tst\r\ntst2") == ("", [{'id': 'tst'}, {'id': 'tst2'}])
 
-        # no exception if dict() get used instead of real dict literal (interpreted as item/leaf id)
+        assert flow_path_items_from_text("{}") == ("", [{}])
+        assert flow_path_items_from_text("{'id': '3'}") == ("", [{'id': '3'}])
+        assert flow_path_items_from_text(repr(dict(id='a'))) == ("", [{'id': 'a'}])
+
+        assert flow_path_items_from_text("[]") == ("", [])
+        assert flow_path_items_from_text("[{'id': '3'}]") == ("", [{'id': '3'}])
+        assert flow_path_items_from_text(repr([dict(id='a')])) == ("", [{'id': 'a'}])
+
+    def test_flow_path_items_from_text_errors(self):
+        # error but no exception if dict() get used instead of real dict literal (interpreted as item/leaf id)
         assert flow_path_items_from_text("dict(a=1, b=2)") == ("", [{'id': 'dict(a=1, b=2)'}])
+
+        # empty list on syntax error
+        assert flow_path_items_from_text("[") == ("", list())
+        assert flow_path_items_from_text("{") == ("", list())
 
         # also no exception but empty node returned if dict/list literals are erroneous
         assert flow_path_items_from_text("{wrong syntax") == ("", list())
