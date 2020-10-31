@@ -68,43 +68,44 @@ class TestHelperFunctions:
         assert correct_item_id(FLOW_PATH_TEXT_SEP) != FLOW_PATH_TEXT_SEP
 
     def test_flow_path_items_from_text(self):
-        assert flow_path_items_from_text("") == ("", list())
+        assert flow_path_items_from_text("") == ("", "", list())
 
         flow_path_text = "flow" + FLOW_PATH_TEXT_SEP + "path"
 
         dict_lit = "{'id': 'tst'}"
         assert flow_path_items_from_text(flow_path_text + "\n" + dict_lit) \
-               == (flow_path_text, [ast.literal_eval(dict_lit)])
+               == ("", flow_path_text, [ast.literal_eval(dict_lit)])
 
         list_lit = "[{'id': 'tst'}]"
         assert flow_path_items_from_text(flow_path_text + "\n" + dict_lit) \
-               == (flow_path_text, ast.literal_eval(list_lit))
+               == ("", flow_path_text, ast.literal_eval(list_lit))
 
-        assert flow_path_items_from_text("id1\nid2\nid3") == ("", [dict(id='id1'), dict(id='id2'), dict(id='id3')])
-        assert flow_path_items_from_text("tst") == ("", [dict(id="tst")])
-        assert flow_path_items_from_text("tst\ntst2") == ("", [{'id': 'tst'}, {'id': 'tst2'}])
-        assert flow_path_items_from_text("tst\rtst2") == ("", [{'id': 'tst'}, {'id': 'tst2'}])
-        assert flow_path_items_from_text("tst\r\ntst2") == ("", [{'id': 'tst'}, {'id': 'tst2'}])
+        assert flow_path_items_from_text("id1\nid2\nid3") == ("", "", [dict(id='id1'), dict(id='id2'), dict(id='id3')])
+        assert flow_path_items_from_text("tst") == ("", "", [dict(id="tst")])
+        assert flow_path_items_from_text("tst\ntst2") == ("", "", [{'id': 'tst'}, {'id': 'tst2'}])
+        assert flow_path_items_from_text("tst\rtst2") == ("", "", [{'id': 'tst'}, {'id': 'tst2'}])
+        assert flow_path_items_from_text("tst\r\ntst2") == ("", "", [{'id': 'tst'}, {'id': 'tst2'}])
 
-        assert flow_path_items_from_text("{}") == ("", [{}])
-        assert flow_path_items_from_text("{'id': '3'}") == ("", [{'id': '3'}])
-        assert flow_path_items_from_text(repr(dict(id='a'))) == ("", [{'id': 'a'}])
+        assert flow_path_items_from_text("{}") == ("", "", [{}])
+        assert flow_path_items_from_text("{'id': '3'}") == ("", "", [{'id': '3'}])
+        assert flow_path_items_from_text(repr(dict(id='a'))) == ("", "", [{'id': 'a'}])
 
-        assert flow_path_items_from_text("[]") == ("", [])
-        assert flow_path_items_from_text("[{'id': '3'}]") == ("", [{'id': '3'}])
-        assert flow_path_items_from_text(repr([dict(id='a')])) == ("", [{'id': 'a'}])
+        assert flow_path_items_from_text("[]") == ("", "", [])
+        assert flow_path_items_from_text("[{'id': '3'}]") == ("", "", [{'id': '3'}])
+        assert flow_path_items_from_text(repr([dict(id='a')])) == ("", "", [{'id': 'a'}])
 
     def test_flow_path_items_from_text_errors(self):
         # error but no exception if dict() get used instead of real dict literal (interpreted as item/leaf id)
-        assert flow_path_items_from_text("dict(a=1, b=2)") == ("", [{'id': 'dict(a=1, b=2)'}])
+        assert flow_path_items_from_text("dict(a=1, b=2)") == ("", "", [{'id': 'dict(a=1, b=2)'}])
 
         # empty list on syntax error
-        assert flow_path_items_from_text("[") == ("", list())
-        assert flow_path_items_from_text("{") == ("", list())
+        assert flow_path_items_from_text("[") == ("unexpected EOF while parsing (<unknown>, line 1)", "", list())
+        assert flow_path_items_from_text("{") == ("unexpected EOF while parsing (<unknown>, line 1)", "", list())
 
         # also no exception but empty node returned if dict/list literals are erroneous
-        assert flow_path_items_from_text("{wrong syntax") == ("", list())
-        assert flow_path_items_from_text("[wrong syntax") == ("", list())
+        assert flow_path_items_from_text("{wrong syntax") == ("invalid syntax (<unknown>, line 1)", "", list())
+        assert flow_path_items_from_text("[wrong syntax") \
+               == ("unexpected EOF while parsing (<unknown>, line 1)", "", list())
 
     def test_item_sel_filter(self):
         assert not item_sel_filter(dict(id='3'))
