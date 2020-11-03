@@ -174,14 +174,14 @@ class TestLiszDataMixin:
                 ])
             ]), dict(id='x')
              ],
-            [dict(id='3', node=[
-                dict(id='15', sel=1), dict(id='18', sel=1), dict(id='1s', node=[
+            [dict(id='3', sel=1.0, node=[
+                dict(id='15', sel=1), dict(id='18', sel=1), dict(id='1s', sel=1.0, node=[
                     dict(id='zzz', sel=1),
                 ])
             ]), dict(id='x', sel=1)
              ]
         )])
-    def test_change_sub_node_sel_on(self, tst_node, expected):
+    def test_change_sub_node_sel_on(self, tst_node, expected, restore_app_env):
         app = AppTest()
         app.change_sub_node_sel(tst_node, True)
         assert tst_node == expected
@@ -201,15 +201,15 @@ class TestLiszDataMixin:
             ]), dict(id='x')
              ]
         )])
-    def test_change_sub_node_sel_off(self, tst_node, expected):
+    def test_change_sub_node_sel_off(self, tst_node, expected, restore_app_env):
         app = AppTest()
         app.change_sub_node_sel(tst_node, False)
         assert tst_node == expected
 
-    def test_delete_item_leaf(self, restore_app_env):
+    def test_delete_items_leaf(self, restore_app_env):
         app = AppTest()
         app.current_node_items = [dict(id='3'), dict(id='6'), dict(id='9'), ]
-        app.delete_item('6')
+        app.delete_items('6')
         assert app.current_node_items == [dict(id='3'), dict(id='9'), ]
 
     def test_current_item_or_node_literal(self, restore_app_env):
@@ -224,10 +224,10 @@ class TestLiszDataMixin:
         app.change_flow(id_of_flow('focus', 'item', '9'))
         assert app.current_item_or_node_literal().startswith('{')
 
-    def test_delete_item_node(self, restore_app_env):
+    def test_delete_items_node(self, restore_app_env):
         app = AppTest()
         app.current_node_items = [dict(id='3'), dict(id='6', node=[dict(id='99'), ]), dict(id='9'), ]
-        app.delete_item('6', True)
+        app.delete_items('6', node_only=True)
         assert app.current_node_items == [dict(id='3'), dict(id='6'), dict(id='9'), ]
 
     def test_edit_validate_add_new_cancel(self, restore_app_env):
@@ -806,15 +806,15 @@ class TestLiszDataMixin:
 
         event_kwargs = dict(set_sel_to=True)
         assert app.on_item_sel_change('3', event_kwargs)
-        assert app.root_node[0].get('sel') is None
-        assert app.root_node[0]['node'][0].get('sel') is None
+        assert app.root_node[0].get('sel') == 1.0
+        assert app.root_node[0]['node'][0].get('sel') == 1.0
         assert app.root_node[0]['node'][0]['node'][0].get('sel') == 1
         assert event_kwargs['flow_id'] == id_of_flow('focus', 'item', '3')
 
         app.current_node_items = app.root_node[0]['node'][0]['node']
         event_kwargs['set_sel_to'] = False
         assert app.on_item_sel_change('9', event_kwargs)
-        assert app.root_node[0]['node'][0].get('sel') is None
+        assert app.root_node[0]['node'][0].get('sel') == 1.0
         assert event_kwargs['flow_id'] == id_of_flow('focus', 'item', '9')
 
     def test_on_node_extract_copy(self, restore_app_env):
@@ -1169,30 +1169,31 @@ class TestLiszDataMixin:
 
     def test_sub_item_ids(self, restore_app_env):
         app = AppTest()
-        assert app.sub_item_ids(item_id='3') == list()
+        assert app.sub_item_ids(item_ids=('3', )) == list()
 
         app.root_node[:] = [dict(id='3', node=[dict(id='6', node=[dict(id='9')])])]
         app.current_node_items = app.root_node
         app.flow_path = []
 
         assert app.sub_item_ids(leaves_only=False) == ['3', '6', '9']
-        assert app.sub_item_ids(item_id='3', leaves_only=False) == ['6', '9']
-        assert app.sub_item_ids(item_id='3', leaves_only=False, hide_sel_val=True) == ['6', '9']
-        assert app.sub_item_ids(item_id='3', leaves_only=False, hide_sel_val=False) == ['6']
-        assert app.sub_item_ids(node=app.root_node[0]['node'], item_id='6', leaves_only=False) == ['9']
-        assert app.sub_item_ids(node=app.root_node[0]['node'][0]['node'], item_id='9', leaves_only=False) == []
+        assert app.sub_item_ids(item_ids=('3', ), leaves_only=False) == ['3', '6', '9']
+        assert app.sub_item_ids(item_ids=('3', ), leaves_only=False, hide_sel_val=True) == ['3', '6', '9']
+        assert app.sub_item_ids(item_ids=('3', ), leaves_only=False, hide_sel_val=False) == ['3', '6']
+        assert app.sub_item_ids(node=app.root_node[0]['node'], item_ids=('6', ), leaves_only=False) == ['6', '9']
+        assert app.sub_item_ids(node=app.root_node[0]['node'][0]['node'], item_ids=('9', ), leaves_only=False) == ['9']
 
         assert app.sub_item_ids() == ['9']
-        assert app.sub_item_ids(item_id='3') == ['9']
-        assert app.sub_item_ids(item_id='3', hide_sel_val=True) == ['9']
-        assert app.sub_item_ids(item_id='3', hide_sel_val=False) == []
-        assert app.sub_item_ids(node=app.root_node[0]['node'], item_id='6') == ['9']
-        assert app.sub_item_ids(node=app.root_node[0]['node'], item_id='6', hide_sel_val=True) == ['9']
-        assert app.sub_item_ids(node=app.root_node[0]['node'], item_id='6', hide_sel_val=False) == []
-        assert app.sub_item_ids(node=app.root_node[0]['node'][0]['node'], item_id='9') == []
+        assert app.sub_item_ids(recursive=False) == []
+        assert app.sub_item_ids(item_ids=('abc', )) == []
+        assert app.sub_item_ids(item_ids=('9', )) == []
 
-        assert app.sub_item_ids(item_id='abc') == []
-        assert app.sub_item_ids(item_id='9') == []
+        assert app.sub_item_ids(item_ids=('3', )) == ['9']
+        assert app.sub_item_ids(item_ids=('3', ), hide_sel_val=True) == ['9']
+        assert app.sub_item_ids(item_ids=('3', ), hide_sel_val=False) == []
+        assert app.sub_item_ids(node=app.root_node[0]['node'], item_ids=('6', )) == ['9']
+        assert app.sub_item_ids(node=app.root_node[0]['node'], item_ids=('6', ), hide_sel_val=True) == ['9']
+        assert app.sub_item_ids(node=app.root_node[0]['node'], item_ids=('6', ), hide_sel_val=False) == []
+        assert app.sub_item_ids(node=app.root_node[0]['node'][0]['node'], item_ids=('9', )) == ['9']
 
         app.root_node[:] = [
             dict(id='3u'), dict(id='3s', sel=1), dict(id='3', sel=0.4, node=[
@@ -1202,32 +1203,31 @@ class TestLiszDataMixin:
                     ])])])]
 
         assert app.sub_item_ids(leaves_only=False) == ['3u', '3s', '3', '6u', '6s', '6', '9u', '9s', '9', 'yz']
-        assert app.sub_item_ids(item_id='3', leaves_only=False) == ['6u', '6s', '6', '9u', '9s', '9', 'yz']
-        assert app.sub_item_ids(item_id='3', leaves_only=False, hide_sel_val=True) == ['6u', '6', '9u', '9', 'yz']
-        assert app.sub_item_ids(item_id='3', leaves_only=False, hide_sel_val=False) == ['6s', '6', '9s', '9']
-        assert app.sub_item_ids(node=app.root_node[2]['node'], item_id='6', leaves_only=False
-                                ) == ['9u', '9s', '9', 'yz']
-        assert app.sub_item_ids(node=app.root_node[2]['node'][2]['node'], item_id='9', leaves_only=False) == ['yz']
-        assert app.sub_item_ids(node=app.root_node[2]['node'][2]['node'], item_id='9', leaves_only=False,
-                                hide_sel_val=True) == ['yz']
-        assert app.sub_item_ids(node=app.root_node[2]['node'][2]['node'], item_id='9', leaves_only=False,
-                                hide_sel_val=False) == []
+        assert app.sub_item_ids(item_ids=('3', ), leaves_only=False) == ['3', '6u', '6s', '6', '9u', '9s', '9', 'yz']
+        assert app.sub_item_ids(item_ids=('3', ), leaves_only=False, hide_sel_val=True) \
+               == ['3', '6u', '6', '9u', '9', 'yz']
+        assert app.sub_item_ids(item_ids=('3', ), leaves_only=False, hide_sel_val=False) == ['3', '6s', '6', '9s', '9']
+        assert app.sub_item_ids(node=app.root_node[2]['node'], item_ids=('6', ), leaves_only=False
+                                ) == ['6', '9u', '9s', '9', 'yz']
+        assert app.sub_item_ids(node=app.root_node[2]['node'][2]['node'], item_ids=('9', ), leaves_only=False) \
+               == ['9', 'yz']
+        assert app.sub_item_ids(node=app.root_node[2]['node'][2]['node'], item_ids=('9', ), leaves_only=False,
+                                hide_sel_val=True) == ['9', 'yz']
+        assert app.sub_item_ids(node=app.root_node[2]['node'][2]['node'], item_ids=('9', ), leaves_only=False,
+                                hide_sel_val=False) == ['9']
 
         assert app.sub_item_ids() == ['3u', '3s', '6u', '6s', '9u', '9s', 'yz']
         assert app.sub_item_ids(hide_sel_val=True) == ['3u', '6u', '9u', 'yz']
         assert app.sub_item_ids(hide_sel_val=False) == ['3s', '6s', '9s']
-        assert app.sub_item_ids(item_id='3') == ['6u', '6s', '9u', '9s', 'yz']
-        assert app.sub_item_ids(item_id='3', hide_sel_val=True) == ['6u', '9u', 'yz']
-        assert app.sub_item_ids(item_id='3', hide_sel_val=False) == ['6s', '9s']
-        assert app.sub_item_ids(node=app.root_node[2]['node'], item_id='6') == ['9u', '9s', 'yz']
-        assert app.sub_item_ids(node=app.root_node[2]['node'], item_id='6', hide_sel_val=True) == ['9u', 'yz']
-        assert app.sub_item_ids(node=app.root_node[2]['node'], item_id='6', hide_sel_val=False) == ['9s']
-        assert app.sub_item_ids(node=app.root_node[2]['node'][2]['node'], item_id='9') == ['yz']
-        assert app.sub_item_ids(node=app.root_node[2]['node'][2]['node'], item_id='9', hide_sel_val=True) == ['yz']
-        assert app.sub_item_ids(node=app.root_node[2]['node'][2]['node'], item_id='9', hide_sel_val=False) == []
-
-        assert app.sub_item_ids(item_id='abc') == []
-        assert app.sub_item_ids(item_id='9') == []
+        assert app.sub_item_ids(item_ids=('3', )) == ['6u', '6s', '9u', '9s', 'yz']
+        assert app.sub_item_ids(item_ids=('3', ), hide_sel_val=True) == ['6u', '9u', 'yz']
+        assert app.sub_item_ids(item_ids=('3', ), hide_sel_val=False) == ['6s', '9s']
+        assert app.sub_item_ids(node=app.root_node[2]['node'], item_ids=('6', )) == ['9u', '9s', 'yz']
+        assert app.sub_item_ids(node=app.root_node[2]['node'], item_ids=('6', ), hide_sel_val=True) == ['9u', 'yz']
+        assert app.sub_item_ids(node=app.root_node[2]['node'], item_ids=('6', ), hide_sel_val=False) == ['9s']
+        assert app.sub_item_ids(node=app.root_node[2]['node'][2]['node'], item_ids=('9', )) == ['yz']
+        assert app.sub_item_ids(node=app.root_node[2]['node'][2]['node'], item_ids=('9', ), hide_sel_val=True) == ['yz']
+        assert app.sub_item_ids(node=app.root_node[2]['node'][2]['node'], item_ids=('9', ), hide_sel_val=False) == []
 
     def test_toggle_item_sel(self, restore_app_env):
         app = AppTest()
