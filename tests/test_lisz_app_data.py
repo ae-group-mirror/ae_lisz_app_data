@@ -5,7 +5,7 @@ from copy import deepcopy
 from typing import Any, Callable, Optional, Tuple, cast
 import pytest
 
-from de.core import file_content
+from ae.base import file_content
 from ae.gui_app import id_of_flow, MainAppBase
 from ae.lisz_app_data import (FLOW_PATH_ROOT_ID, FLOW_PATH_TEXT_SEP, IMPORT_NODE_MAX_FILE_LEN, IMPORT_NODE_MAX_ITEMS,
                               NODE_FILE_EXT, NODE_FILE_PREFIX,
