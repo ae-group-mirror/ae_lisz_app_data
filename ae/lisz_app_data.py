@@ -241,13 +241,13 @@ import pathlib
 from pprint import pformat
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
-from ae.base import file_content, file_write, norm_line_sep, norm_name, os_platform         # type: ignore
+from ae.base import file_content, file_write, norm_line_sep, norm_name                      # type: ignore
 from ae.core import DEBUG_LEVEL_VERBOSE                                                     # type: ignore
 from ae.i18n import get_f_string                                                            # type: ignore
 from ae.gui_app import id_of_flow, flow_action, flow_key, replace_flow_action               # type: ignore
 
 
-__version__ = '0.1.38'
+__version__ = '0.1.39'
 
 
 FLOW_PATH_ROOT_ID = 'ROOT'  #: pseudo item id needed for flow path jumper and for drop onto leave item button
@@ -789,11 +789,6 @@ class LiszDataMixin(ABC):
         :param folder_path: path to the folder where the node files are situated (def=current working directory).
         :return:            list of node file tuples of (node_name, node, file_path, error-message).
         """
-        if os_platform == 'android':                                                # pragma: no cover
-            # noinspection PyUnresolvedReferences
-            from android.permissions import request_permissions, Permission         # type: ignore
-            request_permissions([Permission.READ_EXTERNAL_STORAGE])
-
         node_file_info_tuples = list()
         for node_file in os.scandir(folder_path):
             file_name = node_file.name
