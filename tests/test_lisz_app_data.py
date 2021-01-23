@@ -5,7 +5,7 @@ from copy import deepcopy
 from typing import Any, Callable, Optional, Tuple, cast
 import pytest
 
-from ae.base import file_content
+from ae.files import read_file_text
 from ae.gui_app import id_of_flow, MainAppBase
 from ae.lisz_app_data import (FLOW_PATH_ROOT_ID, FLOW_PATH_TEXT_SEP, IMPORT_NODE_MAX_FILE_LEN, IMPORT_NODE_MAX_ITEMS,
                               NODE_FILE_EXT, NODE_FILE_PREFIX,
@@ -970,7 +970,7 @@ class TestLiszDataMixin:
         file_name = os.path.join('tests', NODE_FILE_PREFIX + FLOW_PATH_ROOT_ID + NODE_FILE_EXT)
         try:
             assert app.on_node_extract('', event_kwargs)
-            exported = file_content(file_name)
+            exported = read_file_text(file_name)
             assert ast.literal_eval(exported) == [{'id': '3u'}, {'id': '3s', 'sel': 1}, {'id': '3', 'node': [
                 {'id': '6u'}, {'id': '6s', 'sel': 1}, {'id': '6', 'node': [
                     {'id': '9u'}, {'id': '9s', 'sel': 1}, {'id': '9', 'node': [{'id': 'yz'}]}]}]}]
@@ -983,7 +983,7 @@ class TestLiszDataMixin:
         file_name = os.path.join('tests', NODE_FILE_PREFIX + '9' + NODE_FILE_EXT)
         try:
             assert app.on_node_extract('3' + FLOW_PATH_TEXT_SEP + '6' + FLOW_PATH_TEXT_SEP + '9', event_kwargs)
-            exported = file_content(file_name)
+            exported = read_file_text(file_name)
             assert ast.literal_eval(exported) == [{'id': 'yz'}]
             assert app.root_node == root_copy
         finally:
@@ -993,7 +993,7 @@ class TestLiszDataMixin:
         file_name = os.path.join('tests', NODE_FILE_PREFIX + '6' + NODE_FILE_EXT)
         try:
             assert app.on_node_extract('3' + FLOW_PATH_TEXT_SEP + '6', event_kwargs)
-            exported = file_content(file_name)
+            exported = read_file_text(file_name)
             assert ast.literal_eval(exported) == [{'id': '9u'}, {'id': '9s', 'sel': 1}, {'id': '9', 'node': [
                 {'id': 'yz'}]}]
             assert app.root_node == root_copy
@@ -1004,7 +1004,7 @@ class TestLiszDataMixin:
         file_name = os.path.join('tests', NODE_FILE_PREFIX + '3' + NODE_FILE_EXT)
         try:
             assert app.on_node_extract('3', event_kwargs)
-            exported = file_content(file_name)
+            exported = read_file_text(file_name)
             assert ast.literal_eval(exported) == [{'id': '6u'}, {'id': '6s', 'sel': 1}, {'id': '6', 'node': [
                 {'id': '9u'}, {'id': '9s', 'sel': 1}, {'id': '9', 'node': [
                     {'id': 'yz'}]}]}]
