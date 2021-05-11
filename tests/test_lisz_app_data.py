@@ -2,7 +2,7 @@
 import ast
 import os
 from copy import deepcopy
-from typing import Any, Callable, Optional, Tuple, cast
+from typing import Any, Callable, Optional, Tuple, Union, cast
 import pytest
 
 from ae.files import read_file_text
@@ -17,9 +17,9 @@ from ae.lisz_app_data import (FLOW_PATH_ROOT_ID, FLOW_PATH_TEXT_SEP, IMPORT_NODE
 class AppTest(MainAppBase, LiszDataMixin):
     """ app test class """
 
-    def call_method_delayed(self, delay: float, method: str, *args, **kwargs) -> Any:
+    def call_method_delayed(self, delay: float, callback: Union[Callable, str], *args, **kwargs) -> Any:
         """ redirect to direct call for unit testing. """
-        self.call_method(method, *args, **kwargs)
+        return self.call_method(callback, *args, **kwargs)
 
     def init_app(self, **kwargs) -> Tuple[Optional[Callable], Optional[Callable]]:
         """
