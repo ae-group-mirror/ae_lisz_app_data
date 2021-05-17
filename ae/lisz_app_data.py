@@ -249,7 +249,7 @@ from ae.core import DEBUG_LEVEL_VERBOSE                                         
 from ae.gui_app import id_of_flow, flow_action, flow_key, flow_path_strip, replace_flow_action  # type: ignore
 
 
-__version__ = '0.1.42'
+__version__ = '0.1.43'
 
 
 FLOW_PATH_ROOT_ID = 'ROOT'  #: pseudo item id needed for flow path jumper and for drop onto leave item button
@@ -407,7 +407,7 @@ class LiszDataMixin(ABC):
         """ delayed call callable or method of this instance (ae.gui_help.HelpAppBase). """
 
     @abstractmethod
-    def change_app_state(self, state_name: str, state_value: Any, send_event: bool = True, old_name: str = ''):
+    def change_app_state(self, app_state_name: str, state_value: Any, send_event: bool = True, old_name: str = ''):
         """ add debug sound on each state change/save (ae.gui_app.MainAppBase method). """
 
     @abstractmethod
