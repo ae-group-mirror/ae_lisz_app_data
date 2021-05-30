@@ -14,7 +14,7 @@ from ae.lisz_app_data import (FLOW_PATH_ROOT_ID, FLOW_PATH_TEXT_SEP, IMPORT_NODE
                               LiszDataMixin)
 
 
-class AppTest(MainAppBase, LiszDataMixin):
+class AppTest(LiszDataMixin, MainAppBase):
     """ app test class """
 
     def call_method_delayed(self, delay: float, callback: Union[Callable, str], *args, **kwargs) -> Any:
@@ -319,7 +319,7 @@ class TestLiszDataMixin:
 
         assert app.export_node([], chr(0) + ', :invalid * < path >:')
 
-        exp_file = os.path.join('tests', 'node_ROOT.txt')
+        exp_file = os.path.join('tests', f'node_{FLOW_PATH_ROOT_ID}.txt')
         try:
             assert not app.export_node([], 'tests')
             assert os.path.exists(exp_file)
@@ -520,6 +520,11 @@ class TestLiszDataMixin:
         app.focus_neighbour_item(-1)
         assert app.flow_id == id_of_flow('focus', 'item', '0')
 
+    def test_global_variables(self, restore_app_env):
+        app = AppTest()
+        assert 'FLOW_PATH_ROOT_ID' in app.global_variables()
+        assert app.global_variables()['FLOW_PATH_ROOT_ID'] == FLOW_PATH_ROOT_ID
+
     def test_importable_node_files(self, restore_app_env):
         app = AppTest()
 
@@ -540,13 +545,13 @@ class TestLiszDataMixin:
     def test_importable_node_files_empty_node(self, restore_app_env):
         app = AppTest()
 
-        imp_file = os.path.join('tests', 'node_ROOT.txt')
+        imp_file = os.path.join('tests', f'node_{FLOW_PATH_ROOT_ID}.txt')
         try:
             with open(imp_file, 'w') as f:
                 f.write("[]")
             node_file_info = app.importable_node_files(folder_path='tests')
             assert len(node_file_info) == 1
-            assert node_file_info[0][:3] == ('ROOT', [], imp_file)
+            assert node_file_info[0][:3] == (FLOW_PATH_ROOT_ID, [], imp_file)
             assert node_file_info[0][3]         # == error message: 'invalid file content or empty file'
         finally:
             if os.path.exists(imp_file):
