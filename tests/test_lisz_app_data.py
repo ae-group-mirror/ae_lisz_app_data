@@ -37,7 +37,7 @@ class AppTest(LiszDataMixin, MainAppBase):
         self.filtered_indexes = list()
 
     def on_app_start(self):
-        """ needed for to test call LiszDataMixin.on_start_up() because is mixed in after MainAppBase. """
+        """ needed to test call LiszDataMixin.on_start_up() because is mixed in after MainAppBase. """
         super().on_app_start()
 
     def refresh_node_widgets(self):
