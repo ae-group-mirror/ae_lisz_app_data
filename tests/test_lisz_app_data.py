@@ -5,6 +5,8 @@ from copy import deepcopy
 from typing import Any, Callable, Optional, Tuple, Union, cast
 import pytest
 
+from de.core import TESTS_FOLDER
+
 from ae.files import read_file_text
 from ae.gui_app import id_of_flow, MainAppBase
 from ae.lisz_app_data import (FLOW_PATH_ROOT_ID, FLOW_PATH_TEXT_SEP, IMPORT_NODE_MAX_FILE_LEN, IMPORT_NODE_MAX_ITEMS,
@@ -319,9 +321,9 @@ class TestLiszDataMixin:
 
         assert app.export_node([], chr(0) + ', :invalid * < path >:')
 
-        exp_file = os.path.join('tests', f'node_{FLOW_PATH_ROOT_ID}.txt')
+        exp_file = os.path.join(TESTS_FOLDER, f'node_{FLOW_PATH_ROOT_ID}.txt')
         try:
-            assert not app.export_node([], 'tests')
+            assert not app.export_node([], TESTS_FOLDER)
             assert os.path.exists(exp_file)
             with open(exp_file) as f:
                 assert f.read() == "[]"
@@ -529,13 +531,13 @@ class TestLiszDataMixin:
         app = AppTest()
 
         name = 'check'
-        imp_file = os.path.join('tests', f'node_{name}.txt')
+        imp_file = os.path.join(TESTS_FOLDER, f'node_{name}.txt')
         id1, id2 = 'test id to import', 'another item'
         node = [{'id': id1}, {'id': id2}]
         try:
             with open(imp_file, 'w') as f:
                 f.write(repr(node))
-            node_file_info = app.importable_node_files(folder_path='tests')
+            node_file_info = app.importable_node_files(folder_path=TESTS_FOLDER)
             assert len(node_file_info) == 1
             assert node_file_info[0] == (name, node, imp_file, "")
         finally:
@@ -545,11 +547,11 @@ class TestLiszDataMixin:
     def test_importable_node_files_empty_node(self, restore_app_env):
         app = AppTest()
 
-        imp_file = os.path.join('tests', f'node_{FLOW_PATH_ROOT_ID}.txt')
+        imp_file = os.path.join(TESTS_FOLDER, f'node_{FLOW_PATH_ROOT_ID}.txt')
         try:
             with open(imp_file, 'w') as f:
                 f.write("[]")
-            node_file_info = app.importable_node_files(folder_path='tests')
+            node_file_info = app.importable_node_files(folder_path=TESTS_FOLDER)
             assert len(node_file_info) == 1
             assert node_file_info[0][:3] == (FLOW_PATH_ROOT_ID, [], imp_file)
             assert node_file_info[0][3]         # == error message: 'invalid file content or empty file'
@@ -567,7 +569,7 @@ class TestLiszDataMixin:
         app = AppTest()
 
         name = 'info'
-        imp_file = os.path.join('tests', f'node_{name}.txt')
+        imp_file = os.path.join(TESTS_FOLDER, f'node_{name}.txt')
         id1, id2 = 'test id to import', 'another item'
         node = [{'id': id1}, {'id': id2}]
         try:
@@ -586,13 +588,13 @@ class TestLiszDataMixin:
         app = AppTest()
 
         name = 'info'
-        imp_file = os.path.join('tests', f'node_{name}.txt')
+        imp_file = os.path.join(TESTS_FOLDER, f'node_{name}.txt')
         id1, id2 = 'test id to import', 'another item'
         node = [{'id': id1}, {'id': id2}]
         try:
             with open(imp_file, 'w') as f:
                 f.write(repr(node))
-            node_file_info = app.import_file_info('tests')  # missing file name
+            node_file_info = app.import_file_info(TESTS_FOLDER)  # missing file name
             assert len(node_file_info) == 4
             assert not node_file_info[1]
             assert node_file_info[3]
@@ -604,7 +606,7 @@ class TestLiszDataMixin:
         app = AppTest()
 
         name = 'info'
-        imp_file = os.path.join('tests', f'node_{name}.txt')
+        imp_file = os.path.join(TESTS_FOLDER, f'node_{name}.txt')
         item_lit = "{'id': 'test'}, "
         node_lit = "[" + item_lit * int(IMPORT_NODE_MAX_FILE_LEN / (len(item_lit) - 1)) + "]"
         assert isinstance(ast.literal_eval(node_lit), list)
@@ -624,7 +626,7 @@ class TestLiszDataMixin:
         app = AppTest()
 
         name = 'info'
-        imp_file = os.path.join('tests', f'node_{name}.txt')
+        imp_file = os.path.join(TESTS_FOLDER, f'node_{name}.txt')
         item_lit = "{'id': 'test'}, "
         node_lit = "[" + item_lit * (IMPORT_NODE_MAX_ITEMS + 1) + "]"
         node = ast.literal_eval(node_lit)
@@ -970,9 +972,9 @@ class TestLiszDataMixin:
         # app.flow_id = id_of_flow('open', 'anything')
         # app.flow_path = []
 
-        event_kwargs = dict(export_path='tests', extract_type='export')
+        event_kwargs = dict(export_path=TESTS_FOLDER, extract_type='export')
 
-        file_name = os.path.join('tests', NODE_FILE_PREFIX + FLOW_PATH_ROOT_ID + NODE_FILE_EXT)
+        file_name = os.path.join(TESTS_FOLDER, NODE_FILE_PREFIX + FLOW_PATH_ROOT_ID + NODE_FILE_EXT)
         try:
             assert app.on_node_extract('', event_kwargs)
             exported = read_file_text(file_name)
@@ -985,7 +987,7 @@ class TestLiszDataMixin:
             if os.path.exists(file_name):
                 os.remove(file_name)
 
-        file_name = os.path.join('tests', NODE_FILE_PREFIX + '9' + NODE_FILE_EXT)
+        file_name = os.path.join(TESTS_FOLDER, NODE_FILE_PREFIX + '9' + NODE_FILE_EXT)
         try:
             assert app.on_node_extract('3' + FLOW_PATH_TEXT_SEP + '6' + FLOW_PATH_TEXT_SEP + '9', event_kwargs)
             exported = read_file_text(file_name)
@@ -995,7 +997,7 @@ class TestLiszDataMixin:
             if os.path.exists(file_name):
                 os.remove(file_name)
 
-        file_name = os.path.join('tests', NODE_FILE_PREFIX + '6' + NODE_FILE_EXT)
+        file_name = os.path.join(TESTS_FOLDER, NODE_FILE_PREFIX + '6' + NODE_FILE_EXT)
         try:
             assert app.on_node_extract('3' + FLOW_PATH_TEXT_SEP + '6', event_kwargs)
             exported = read_file_text(file_name)
@@ -1006,7 +1008,7 @@ class TestLiszDataMixin:
             if os.path.exists(file_name):
                 os.remove(file_name)
 
-        file_name = os.path.join('tests', NODE_FILE_PREFIX + '3' + NODE_FILE_EXT)
+        file_name = os.path.join(TESTS_FOLDER, NODE_FILE_PREFIX + '3' + NODE_FILE_EXT)
         try:
             assert app.on_node_extract('3', event_kwargs)
             exported = read_file_text(file_name)
