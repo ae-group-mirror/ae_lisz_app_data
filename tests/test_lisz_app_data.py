@@ -1,12 +1,12 @@
 """ INCOMPLETE unit tests for lisz_app_data portion of ae namespace """
 import ast
 import os
+import shutil
 from copy import deepcopy
 from typing import Any, Callable, Optional, Tuple, Union, cast
 import pytest
 
-from de.core import TESTS_FOLDER
-
+from ae.base import TESTS_FOLDER, read_file, write_file
 from ae.files import read_file_text
 from ae.gui_app import id_of_flow, MainAppBase
 from ae.lisz_app_data import (FLOW_PATH_ROOT_ID, FLOW_PATH_TEXT_SEP, IMPORT_NODE_MAX_FILE_LEN, IMPORT_NODE_MAX_ITEMS,
@@ -19,7 +19,7 @@ from ae.lisz_app_data import (FLOW_PATH_ROOT_ID, FLOW_PATH_TEXT_SEP, IMPORT_NODE
 class AppTest(LiszDataMixin, MainAppBase):
     """ app test class """
 
-    def call_method_delayed(self, delay: float, callback: Union[Callable, str], *args, **kwargs) -> Any:
+    def call_method_delayed(self, _delay: float, callback: Union[Callable, str], *args, **kwargs) -> Any:
         """ redirect to direct call for unit testing. """
         return self.call_method(callback, *args, **kwargs)
 
@@ -34,9 +34,9 @@ class AppTest(LiszDataMixin, MainAppBase):
     def on_app_init(self):
         """ initialize needed app instance attributes with empty test default values. """
         super().on_app_init()
-        self.root_node = list()
+        self.root_node = []
         self.current_node_items = self.root_node
-        self.filtered_indexes = list()
+        self.filtered_indexes = []
 
     def on_app_start(self):
         """ needed to test call LiszDataMixin.on_start_up() because is mixed in after MainAppBase. """
@@ -70,7 +70,7 @@ class TestHelperFunctions:
         assert correct_item_id(FLOW_PATH_TEXT_SEP) != FLOW_PATH_TEXT_SEP
 
     def test_flow_path_items_from_text(self):
-        assert flow_path_items_from_text("") == ("", "", list())
+        assert flow_path_items_from_text("") == ("", "", [])
 
         flow_path_text = "flow" + FLOW_PATH_TEXT_SEP + "path"
 
@@ -101,13 +101,13 @@ class TestHelperFunctions:
         assert flow_path_items_from_text("dict(a=1, b=2)") == ("", "", [{'id': 'dict(a=1, b=2)'}])
 
         # empty list on syntax error
-        assert flow_path_items_from_text("[") == ("unexpected EOF while parsing (<unknown>, line 1)", "", list())
-        assert flow_path_items_from_text("{") == ("unexpected EOF while parsing (<unknown>, line 1)", "", list())
+        assert flow_path_items_from_text("[") == ("unexpected EOF while parsing (<unknown>, line 1)", "", [])
+        assert flow_path_items_from_text("{") == ("unexpected EOF while parsing (<unknown>, line 1)", "", [])
 
-        # also no exception but empty node returned if dict/list literals are erroneous
-        assert flow_path_items_from_text("{wrong syntax") == ("invalid syntax (<unknown>, line 1)", "", list())
+        # no exception but empty node returned if dict/list literals are erroneous
+        assert flow_path_items_from_text("{wrong syntax") == ("invalid syntax (<unknown>, line 1)", "", [])
         assert flow_path_items_from_text("[wrong syntax") \
-               == ("unexpected EOF while parsing (<unknown>, line 1)", "", list())
+               == ("unexpected EOF while parsing (<unknown>, line 1)", "", [])
 
     def test_item_sel_filter(self):
         assert not item_sel_filter(dict(id='3'))
@@ -272,7 +272,7 @@ class TestLiszDataMixin:
         app = AppTest()
         app.current_node_items = []
         assert app.edit_validate(-1, '3', want_node=True) == ''
-        assert app.current_node_items == [dict(id='3', node=list())]
+        assert app.current_node_items == [dict(id='3', node=[])]
 
     def test_edit_validate_edit_invalid(self, restore_app_env):
         app = AppTest()
@@ -300,7 +300,7 @@ class TestLiszDataMixin:
 
     def test_edit_validate_edit_del_empty_node(self, restore_app_env):
         app = AppTest()
-        app.current_node_items = [dict(id='6', node=list())]
+        app.current_node_items = [dict(id='6', node=[])]
         assert app.edit_validate(0, '3', want_node=False) == ''
         assert app.current_node_items == [dict(id='3')]
 
@@ -314,7 +314,7 @@ class TestLiszDataMixin:
         app = AppTest()
         app.current_node_items = [dict(id='6')]
         assert app.edit_validate(0, '3', want_node=True) == ''
-        assert app.current_node_items == [dict(id='3', node=list())]
+        assert app.current_node_items == [dict(id='3', node=[])]
 
     def test_export_node(self, restore_app_env):
         app = AppTest()
@@ -325,8 +325,7 @@ class TestLiszDataMixin:
         try:
             assert not app.export_node([], TESTS_FOLDER)
             assert os.path.exists(exp_file)
-            with open(exp_file) as f:
-                assert f.read() == "[]"
+            assert read_file(exp_file) == "[]"
         finally:
             if os.path.exists(exp_file):
                 os.remove(exp_file)
@@ -350,7 +349,7 @@ class TestLiszDataMixin:
         tid = 'tst_id'
         flow_id = id_of_flow('focus', 'obj', key)
 
-        app.current_node_items = list()
+        app.current_node_items = []
         assert key[:3] in app.flow_key_text(flow_id, False)
         assert key[:6] in app.flow_key_text(flow_id, True)
 
@@ -364,7 +363,7 @@ class TestLiszDataMixin:
 
     def test_flow_path_from_text_empty(self, restore_app_env):
         app = AppTest()
-        assert app.flow_path_from_text('') == list()
+        assert app.flow_path_from_text('') == []
 
     def test_flow_path_from_text_single(self, restore_app_env):
         app = AppTest()
@@ -380,7 +379,7 @@ class TestLiszDataMixin:
     def test_flow_path_from_text_single_fix(self, restore_app_env):
         app = AppTest()
         app.root_node[:] = [dict(id='3')]
-        assert app.flow_path_from_text('3') == list()
+        assert app.flow_path_from_text('3') == []
 
     def test_flow_path_from_text_skip_check(self, restore_app_env):
         app = AppTest()
@@ -401,41 +400,41 @@ class TestLiszDataMixin:
         assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'), ))) == [{'id': '6', 'node': []}]
         assert app.flow_path_node(list((id_of_flow('xyz', 'item', '3'), ))) == app.root_node
         assert app.flow_path_node(list((id_of_flow('xyz', 'item', '3'),
-                                        id_of_flow('enter', 'item', '6'), ))) == list()
+                                        id_of_flow('enter', 'item', '6'), ))) == []
 
     def test_flow_path_node_fix_non_node(self, restore_app_env):
         app = AppTest()
         app.root_node[:] = [dict(id='3', node=[dict(id='6')])]
         assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'),))) == [{'id': '6'}]
         assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'),
-                                        id_of_flow('enter', 'item', '6'),))) == list()
+                                        id_of_flow('enter', 'item', '6'),))) == []
 
     def test_flow_path_node_strict(self, restore_app_env):
         app = AppTest()
-        tst_list = list()
+        tst_list = []
         app.root_node[:] = [dict(id='3', node=[dict(id='6', node=tst_list)])]
         assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'),
                                         id_of_flow('enter', 'item', '6'),))) is tst_list
 
     def test_flow_path_node_repair_create(self, restore_app_env):
         app = AppTest()
-        app.root_node[:] = list()
-        assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'),)), create=True) == list()
+        app.root_node[:] = []
+        assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'),)), create=True) == []
         assert app.root_node == [dict(id='3', node=[])]
 
-        app.root_node[:] = list()
+        app.root_node[:] = []
         assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'),
-                                        id_of_flow('enter', 'item', '6'),)), create=True) == list()
+                                        id_of_flow('enter', 'item', '6'),)), create=True) == []
         assert app.root_node == [dict(id='3', node=[dict(id='6', node=[])])]
 
         app.root_node[:] = [dict(id='3')]
         assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'),
-                                        id_of_flow('enter', 'item', '6'),)), create=True) == list()
+                                        id_of_flow('enter', 'item', '6'),)), create=True) == []
         assert app.root_node == [dict(id='3', node=[dict(id='6', node=[])])]
 
         app.root_node[:] = [dict(id='3', node=[dict(id='6')])]
         assert app.flow_path_node(list((id_of_flow('enter', 'item', '3'),
-                                        id_of_flow('enter', 'item', '6'),)), create=True) == list()
+                                        id_of_flow('enter', 'item', '6'),)), create=True) == []
         assert app.root_node == [dict(id='3', node=[dict(id='6', node=[])])]
 
     def test_flow_path_quick_jump_nodes(self, restore_app_env):
@@ -531,33 +530,35 @@ class TestLiszDataMixin:
         app = AppTest()
 
         name = 'check'
-        imp_file = os.path.join(TESTS_FOLDER, f'node_{name}.txt')
+        imp_dir = os.path.join(TESTS_FOLDER, "import_dir")
+        imp_file = os.path.join(imp_dir, f'node_{name}.txt')
         id1, id2 = 'test id to import', 'another item'
         node = [{'id': id1}, {'id': id2}]
         try:
-            with open(imp_file, 'w') as f:
-                f.write(repr(node))
-            node_file_info = app.importable_node_files(folder_path=TESTS_FOLDER)
+            os.makedirs(imp_dir)
+            write_file(imp_file, repr(node))
+            node_file_info = app.importable_node_files(folder_path=imp_dir)
             assert len(node_file_info) == 1
             assert node_file_info[0] == (name, node, imp_file, "")
         finally:
-            if os.path.exists(imp_file):
-                os.remove(imp_file)
+            if os.path.exists(imp_dir):
+                shutil.rmtree(imp_dir)
 
     def test_importable_node_files_empty_node(self, restore_app_env):
         app = AppTest()
 
-        imp_file = os.path.join(TESTS_FOLDER, f'node_{FLOW_PATH_ROOT_ID}.txt')
+        imp_dir = os.path.join(TESTS_FOLDER, "import_dir")
+        imp_file = os.path.join(imp_dir, f'node_{FLOW_PATH_ROOT_ID}.txt')
         try:
-            with open(imp_file, 'w') as f:
-                f.write("[]")
-            node_file_info = app.importable_node_files(folder_path=TESTS_FOLDER)
+            os.makedirs(imp_dir)
+            write_file(imp_file, "[]")
+            node_file_info = app.importable_node_files(folder_path=imp_dir)
             assert len(node_file_info) == 1
             assert node_file_info[0][:3] == (FLOW_PATH_ROOT_ID, [], imp_file)
             assert node_file_info[0][3]         # == error message: 'invalid file content or empty file'
         finally:
-            if os.path.exists(imp_file):
-                os.remove(imp_file)
+            if os.path.exists(imp_dir):
+                shutil.rmtree(imp_dir)
 
     def test_importable_node_files_invalid_file(self, restore_app_env):
         app = AppTest()
@@ -573,8 +574,7 @@ class TestLiszDataMixin:
         id1, id2 = 'test id to import', 'another item'
         node = [{'id': id1}, {'id': id2}]
         try:
-            with open(imp_file, 'w') as f:
-                f.write(repr(node))
+            write_file(imp_file, repr(node))
             node_file_info = app.import_file_info(imp_file)
             assert len(node_file_info) == 4
             assert node[0]['id'] == id1
@@ -592,8 +592,7 @@ class TestLiszDataMixin:
         id1, id2 = 'test id to import', 'another item'
         node = [{'id': id1}, {'id': id2}]
         try:
-            with open(imp_file, 'w') as f:
-                f.write(repr(node))
+            write_file(imp_file, repr(node))
             node_file_info = app.import_file_info(TESTS_FOLDER)  # missing file name
             assert len(node_file_info) == 4
             assert not node_file_info[1]
@@ -612,8 +611,7 @@ class TestLiszDataMixin:
         assert isinstance(ast.literal_eval(node_lit), list)
         assert len(node_lit) > IMPORT_NODE_MAX_FILE_LEN
         try:
-            with open(imp_file, 'w') as f:
-                f.write(node_lit)
+            write_file(imp_file, node_lit)
             node_file_info = app.import_file_info(imp_file)
             assert len(node_file_info) == 4
             assert not node_file_info[1]
@@ -633,8 +631,7 @@ class TestLiszDataMixin:
         assert isinstance(node, list)
         assert len(node) > IMPORT_NODE_MAX_ITEMS
         try:
-            with open(imp_file, 'w') as f:
-                f.write(node_lit)
+            write_file(imp_file, node_lit)
             node_file_info = app.import_file_info(imp_file)
             assert len(node_file_info) == 4
             assert not node_file_info[1]
@@ -711,17 +708,17 @@ class TestLiszDataMixin:
     def test_on_app_init_test_instance(self, restore_app_env):
         app = AppTest()
         app.on_app_init()
-        assert app.current_node_items == list()
+        assert app.current_node_items == []
 
     def test_on_app_init_mixin_instance(self, restore_app_env):
         app = AppTest()
         super(AppTest, app).on_app_init()
-        assert app.current_node_items == list()
+        assert app.current_node_items == []
 
     def test_on_app_start(self, restore_app_env):
         app = AppTest()
         app.on_app_start()
-        assert app.current_node_items == list()
+        assert app.current_node_items == []
 
     def test_on_app_state_key_save(self, restore_app_env):
         app = AppTest()
@@ -735,15 +732,15 @@ class TestLiszDataMixin:
         app.change_app_state('filter_selected', False)
         app.change_app_state('filter_unselected', False)
 
-        app.on_filter_toggle('filter_selected', dict())
+        app.on_filter_toggle('filter_selected', {})
         assert app.filter_selected
         assert not app.filter_unselected
 
-        app.on_filter_toggle('filter_unselected', dict())
+        app.on_filter_toggle('filter_unselected', {})
         assert not app.filter_selected
         assert app.filter_unselected
 
-        app.on_filter_toggle('filter_unselected', dict())
+        app.on_filter_toggle('filter_unselected', {})
         assert not app.filter_selected
         assert not app.filter_unselected
 
@@ -752,7 +749,7 @@ class TestLiszDataMixin:
         app.flow_path = [id_of_flow('enter', 'item', '3'), ]
         app.flow_id = id_of_flow('focus', 'item', '69')
         assert app.on_key_press('Shift', 'r')
-        assert app.flow_path == list()
+        assert app.flow_path == []
         assert app.flow_id == id_of_flow('')
 
     def test_on_key_press_pass(self, restore_app_env):
@@ -1176,7 +1173,7 @@ class TestLiszDataMixin:
 
     def test_sub_item_ids(self, restore_app_env):
         app = AppTest()
-        assert app.sub_item_ids(item_ids=('3', )) == list()
+        assert app.sub_item_ids(item_ids=('3', )) == []
 
         app.root_node[:] = [dict(id='3', node=[dict(id='6', node=[dict(id='9')])])]
         app.current_node_items = app.root_node
