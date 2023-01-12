@@ -1,75 +1,15 @@
-<!-- THIS FILE IS EXCLUSIVELY MAINTAINED by the project ae V0.2.85 -->
-<!-- THIS FILE IS EXCLUSIVELY MAINTAINED by the project aedev_tpl_namespace_root V0.3.6 -->
-# lisz_app_data 0.3.47
+# ae_lisz_app_data module 0.3.48
 
-[![GitLab develop](https://img.shields.io/gitlab/pipeline/ae-group/ae_lisz_app_data/develop?logo=python)](
-    https://gitlab.com/ae-group/ae_lisz_app_data)
-[![LatestPyPIrelease](
-    https://img.shields.io/gitlab/pipeline/ae-group/ae_lisz_app_data/release0.2.47?logo=python)](
-    https://gitlab.com/ae-group/ae_lisz_app_data/-/tree/release0.2.47)
-[![PyPIVersions](https://img.shields.io/pypi/v/ae_lisz_app_data)](
-    https://pypi.org/project/ae-lisz-app-data/#history)
+ae_lisz_app_data is a Python multi-platform module project based on the [__Kivy__ Framework](https://kivy.org) 
+and some portions of the [__ae__ namespace(Application Environment)](https://ae.readthedocs.io "ae on rtd").
 
->ae namespace module portion lisz_app_data: lisz demo app data handling.
+the source code is available at [Gitlab](https://gitlab.com/ae-group/ae_lisz_app_data) maintained by the user group ae-group.
 
-[![Coverage](https://ae-group.gitlab.io/ae_lisz_app_data/coverage.svg)](
-    https://ae-group.gitlab.io/ae_lisz_app_data/coverage/index.html)
-[![MyPyPrecision](https://ae-group.gitlab.io/ae_lisz_app_data/mypy.svg)](
-    https://ae-group.gitlab.io/ae_lisz_app_data/lineprecision.txt)
-[![PyLintScore](https://ae-group.gitlab.io/ae_lisz_app_data/pylint.svg)](
-    https://ae-group.gitlab.io/ae_lisz_app_data/pylint.log)
+additional credits to:
 
-[![PyPIImplementation](https://img.shields.io/pypi/implementation/ae_lisz_app_data)](
-    https://gitlab.com/ae-group/ae_lisz_app_data/)
-[![PyPIPyVersions](https://img.shields.io/pypi/pyversions/ae_lisz_app_data)](
-    https://gitlab.com/ae-group/ae_lisz_app_data/)
-[![PyPIWheel](https://img.shields.io/pypi/wheel/ae_lisz_app_data)](
-    https://gitlab.com/ae-group/ae_lisz_app_data/)
-[![PyPIFormat](https://img.shields.io/pypi/format/ae_lisz_app_data)](
-    https://pypi.org/project/ae-lisz-app-data/)
-[![PyPILicense](https://img.shields.io/pypi/l/ae_lisz_app_data)](
-    https://gitlab.com/ae-group/ae_lisz_app_data/-/blob/develop/LICENSE.md)
-[![PyPIStatus](https://img.shields.io/pypi/status/ae_lisz_app_data)](
-    https://libraries.io/pypi/ae-lisz-app-data)
-[![PyPIDownloads](https://img.shields.io/pypi/dm/ae_lisz_app_data)](
-    https://pypi.org/project/ae-lisz-app-data/#files)
+* [__Erokia__](https://freesound.org/people/Erokia/) and 
+  [__plasterbrain__](https://freesound.org/people/plasterbrain/) at
+  [freesound.org](https://freesound.org) for the sounds.
+* [__iconmonstr__](https://iconmonstr.com/interface/) and
+  [__Google__](https://fonts.google.com/icons?icon.set=Material+Symbols) for the icon images.
 
-
-## installation
-
-
-execute the following command to install the
-ae.lisz_app_data module
-in the currently active virtual environment:
- 
-```shell script
-pip install ae-lisz-app-data
-```
-
-if you want to contribute to this portion then first fork
-[the ae_lisz_app_data repository at GitLab](
-https://gitlab.com/ae-group/ae_lisz_app_data "ae.lisz_app_data code repository").
-after that pull it to your machine and finally execute the
-following command in the root folder of this repository
-(ae_lisz_app_data):
-
-```shell script
-pip install -e .[dev]
-```
-
-the last command will install this module portion, along with the tools you need
-to develop and run tests or to extend the portion documentation. to contribute only to the unit tests or to the
-documentation of this portion, replace the setup extras key `dev` in the above command with `tests` or `docs`
-respectively.
-
-more detailed explanations on how to contribute to this project
-[are available here](
-https://gitlab.com/ae-group/ae_lisz_app_data/-/blob/develop/CONTRIBUTING.rst)
-
-
-## namespace portion documentation
-
-information on the features and usage of this portion are available at
-[ReadTheDocs](
-https://ae.readthedocs.io/en/latest/_autosummary/ae.lisz_app_data.html#module-ae.lisz_app_data
-"ae_lisz_app_data documentation").

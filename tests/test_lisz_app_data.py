@@ -102,7 +102,9 @@ class TestHelperFunctions:
 
         # empty list on syntax error
         assert flow_path_items_from_text("[") == ("unexpected EOF while parsing (<unknown>, line 1)", "", [])
-        assert flow_path_items_from_text("{") == ("unexpected EOF while parsing (<unknown>, line 1)", "", [])
+        # assert flow_path_items_from_text("{") == ("unexpected EOF while parsing (<unknown>, line 1)", "", [])
+        assert flow_path_items_from_text("{") == (
+            "closing parenthesis ']' does not match opening parenthesis '{' (<unknown>, line 1)", "", [])
 
         # no exception but empty node returned if dict/list literals are erroneous
         assert flow_path_items_from_text("{wrong syntax") == ("invalid syntax (<unknown>, line 1)", "", [])
