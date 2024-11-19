@@ -227,7 +227,7 @@ from ae.core import DEBUG_LEVEL_VERBOSE                                         
 from ae.gui_app import id_of_flow, flow_action, flow_key, flow_path_strip, replace_flow_action  # type: ignore
 
 
-__version__ = '0.3.51'
+__version__ = '0.3.52'
 
 
 FLOW_PATH_ROOT_ID = '^^^^'  #: pseudo item id needed for flow path jumper and for drop onto leave item button
@@ -255,7 +255,7 @@ def check_item_id(item_id: str) -> str:
     """ check if the passed item id string is valid.
 
     :param item_id:             item id to check.
-    :return:                    "" if all chars in the specified :paramref:`.item_id` argument are valid,
+    :return:                    "" if all chars in the specified :paramref:`~check_item_id.item_id` argument are valid,
                                 else one of the translated message strings.
     """
     msg = get_f_string("item id '{item_id}' ")
@@ -288,7 +288,7 @@ def flow_path_items_from_text(text: str) -> Tuple[str, str, LiszNode]:
     """ parse and interpret text block for (optional) flow path text and node data (in pprint.pformat/repr format).
 
     :param text:                text block to be parsed. the text block can optionally be prefixed with an extra
-                                line (separated by a new line '\\n' character) containing the destination flow path
+                                line (separated by a new line '\\\\n' character) containing the destination flow path
                                 in text format (using FLOW_PATH_TEXT_SEP to separate the flow path items).
 
                                 the (rest of the) text block represents the node/item data in one of the
@@ -367,7 +367,7 @@ class LiszDataMixin:
     filter_selected: bool = False   #: True to hide/filter selected node items
     filter_unselected: bool = False  #: True to hide/filter unselected node items
 
-    # mixin shadow attributes - implemented by :class:`~ae.console_app.ConsoleApp` or :class:`~ae.gui_app.MainAppBase`
+    # mixin shadow attributes - implemented by :class:`~ae.console.ConsoleApp` or :class:`~ae.gui_app.MainAppBase`
     debug_level: int                #: :attr:`~AppBase.debug_level`
     flow_id: str                    #: current attr:`flow id <ae.gui_app.MainAppBase.flow_id>`
     flow_path: List[str]            #: :attr:`flow path <ae.gui_app.MainAppBase.flow_path>` ref. current node
