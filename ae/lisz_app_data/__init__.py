@@ -221,13 +221,23 @@ from pprint import pformat
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 from ae.base import norm_line_sep, norm_name                                                    # type: ignore
+from ae.deep import deep_search                                                                 # type: ignore
 from ae.files import read_file_text, write_file_text                                            # type: ignore
-from ae.i18n import get_f_string                                                                # type: ignore
+from ae.i18n import get_f_string, register_package_translations                                 # type: ignore
+from ae.paths import Collector                                                                  # type: ignore
 from ae.core import DEBUG_LEVEL_VERBOSE                                                         # type: ignore
 from ae.gui_app import id_of_flow, flow_action, flow_key, flow_path_strip, replace_flow_action  # type: ignore
+from ae.oaio_model import (  # type: ignore
+    ACCESS_RIGHTS, CREATE_ACCESS_RIGHT, DELETE_ACCESS_RIGHT, NAME_VALUES_KEY, NO_ACCESS_RIGHT, READ_ACCESS_RIGHT,
+    UPDATE_ACCESS_RIGHT,
+    OaioIdType, OaioUserIdType, OaioAccessRightType)
+from ae.oaio_client import OaioClient, UserzAccessType                                          # type: ignore
 
 
-__version__ = '0.3.52'
+__version__ = '0.3.53'
+
+
+register_package_translations()
 
 
 FLOW_PATH_ROOT_ID = '^^^^'  #: pseudo item id needed for flow path jumper and for drop onto leave item button
@@ -241,14 +251,14 @@ INVALID_ITEM_ID_PREFIX_CHARS = '[' + '{'  #: invalid initial chars in item id (t
 NODE_FILE_PREFIX = 'node_'                      #: file name prefix for node imports/exports
 NODE_FILE_EXT = '.txt'                          #: file extension for node imports/exports
 
-IMPORT_NODE_MAX_FILE_LEN = 8192                 #: maximum file length of importable <file.NODE_FILE_EXT> file
+IMPORT_NODE_MAX_FILE_LEN = 8192                 #: maximum file length of importable node file
 IMPORT_NODE_MAX_ITEMS = 12                      #: maximum number of items to import or paste from clipboard
 
 LiszItem = Dict[str, Any]                       #: node item data (nid) type
 LiszNode = List[LiszItem]                       #: node/list type
 
-NodeFileInfo = Tuple[str, LiszNode, str, str]   #: tuple of (node-parent-name, node-list, file_path, error-message)
-NodeFilesInfo = List[NodeFileInfo]              #: list of node file info tuples
+UserAccessRightsChangesType = list[tuple[OaioUserIdType, OaioAccessRightType, OaioAccessRightType]]
+""" oaio user access rights changes type. """
 
 
 def check_item_id(item_id: str) -> str:
@@ -296,8 +306,8 @@ def flow_path_items_from_text(text: str) -> Tuple[str, str, LiszNode]:
 
                                 * single text line (interpreted as single leaf item).
                                 * multiple text lines (interpreted as multiple leaf items).
-                                * dict repr string, starting with '{' character.
-                                * list repr string, starting with '[' character.
+                                * dict repr string, starting with curly bracket character.
+                                * list repr string, starting with square bracket character.
 
     :return:                    tuple of
                                 error message (empty string if no error occurred),
@@ -305,9 +315,9 @@ def flow_path_items_from_text(text: str) -> Tuple[str, str, LiszNode]:
                                 node list.
     """
     flow_path_text = ""
-    if text.startswith('{'):
+    if text.startswith("{'id':"):
         node_lit = '[' + text + ']'
-    elif text.startswith('['):
+    elif text.startswith("[{'id':"):
         node_lit = text
     else:
         text = norm_line_sep(text)
@@ -316,13 +326,22 @@ def flow_path_items_from_text(text: str) -> Tuple[str, str, LiszNode]:
             flow_path_text = parts[0]
             node_lit = parts[1] if parts[1][0] == '[' else "[" + parts[1] + "]"
         else:
-            node_lit = "[" + ",".join("{'id': '" + line + "'}" for line in text.split("\n") if line) + "]"
+            node_lit = "[" + ",".join("{'id': '" + norm_name(line).replace('_', ' ').strip()[:39] + "'}"
+                                      for line in text.split("\n") if line) + "]"
 
     parse_err_msg = ""
     try:
         node = ast.literal_eval(node_lit)
     except (SyntaxError, ValueError) as ex:
         parse_err_msg = str(ex)
+        node = []
+
+    if not isinstance(node, list) or not node or \
+            any(not isinstance(_, dict) or 'id' not in _ or norm_name(_['id']).replace('_', '').strip() == ""
+                for _ in node):
+        parse_err_msg = (get_f_string("item format parsing error in '{text}'")
+                         + (parse_err_msg and "\n" + " " * 6 + parse_err_msg or ""))
+        flow_path_text = ""
         node = []
 
     return parse_err_msg, flow_path_text, node
@@ -358,33 +377,209 @@ def item_unsel_filter(item: LiszItem) -> bool:
     return item.get('sel', 0) == 0
 
 
+class EditorOaioMixin:
+    """ item editor mixin bundling the user access to an oaio item. """
+    oaio_id: OaioIdType                                 #: edited oaio id of the item or empty string if not registered
+    _set_oaio_id: OaioIdType                            #: initial value of the oaio id when editor get initialized
+    _userz_acc: UserzAccessType                         #: edited user access rights
+    _set_userz_acc: UserzAccessType                     #: initial access rights value when editor get initialized
+
+    # attributes provided and initialized by the GUI-specific ItemEditor instance
+    main_app: 'LiszDataMixin'                           #: reference to main app instance, set by Editor from main app
+    item_data: LiszItem                                 #: reference to the item data to edit, set by main app Editor
+
+    # ******   public init method   ******
+
+    def init_oaio_vars(self):
+        """ called from GUI-specific ItemEditor.__init__() of the main app to initialize the oaio related variables. """
+        self.oaio_id = self._set_oaio_id = self.item_data.get('oid', '')
+        self.invalidate_cached_user_access_rights()      # set self._userz_acc and self._set_userz_acc to empty list/[]
+
+    # ******   public properties   ******
+
+    @property
+    def oaio_is_registered(self) -> bool:
+        """ determine if the current oaio is or will be registered when editor gets closed. """
+        for usr_acc in self.userz_access_rights:
+            if usr_acc['access_right'] == CREATE_ACCESS_RIGHT:
+                return True
+        return False
+
+    @property
+    def user_can_unregister(self) -> bool:
+        """ determine if the authenticated user can unregister the current oaio (specified via self.oaio_id). """
+        usr_acc = self.userz_access_rights
+        if not usr_acc:
+            return False
+
+        usr_idx = self.userz_access_index()
+        if usr_idx == -1:
+            return False
+
+        return usr_acc[usr_idx]['access_right'] in (CREATE_ACCESS_RIGHT, DELETE_ACCESS_RIGHT)
+
+    @property
+    def user_is_creator(self) -> bool:
+        """ determine if the current app user is or will be the creator of the actual oaio. """
+        usr_acc = self.userz_access_rights
+        if not usr_acc:
+            return False
+
+        usr_idx = self.userz_access_index()     # idx can be != 0 if user just newly registered in editor
+        if usr_idx == -1:
+            return False
+
+        return usr_acc[usr_idx]['access_right'] == CREATE_ACCESS_RIGHT
+
+    @property
+    def userz_access_changes(self) -> UserAccessRightsChangesType:
+        """ determine changes of userz access rights.
+
+        :return:                    list of tuples with the username, the old and the new access right, in the order
+                                    they have to be changed/sent-to-server; e.g. to unregister an oaio the subscribers
+                                    before the creator (in reversed by the access right). returns an empty list
+                                    on any error or if the client or the oaio server is not online.
+        :raise AssertionError:      if internal data structures got corrupted (user-count or -index discrepancies
+                                    between self._userz_acc and self._set_userz_acc).
+        """
+        changed: UserAccessRightsChangesType = []
+        new_userz_acc = self.userz_access_rights
+        if not new_userz_acc:
+            return changed
+
+        old_userz_acc = self._set_userz_acc
+        assert len(old_userz_acc) == len(new_userz_acc)
+        for idx, usr_acc in enumerate(old_userz_acc):
+            user_id = usr_acc['username']
+            assert user_id == new_userz_acc[idx]['username']
+            if (old_right := usr_acc['access_right']) != (new_right := new_userz_acc[idx]['access_right']):
+                changed.append((user_id, old_right, new_right))
+
+        if changed:
+            registered = old_userz_acc[0]['access_right'] == CREATE_ACCESS_RIGHT
+            unregister = new_userz_acc[0]['access_right'] == NO_ACCESS_RIGHT and registered
+            changed = sorted(changed, key=lambda _: _[1 if unregister else 2] + _[0])
+            if unregister:
+                changed = list(reversed(changed))
+
+        return changed
+
+    @property
+    def userz_access_rights(self) -> UserzAccessType:
+        """ determine the userz and their access rights for the item specified via self.item_id/.oaio_id.
+
+        :return:                list of dicts with 'username' and 'access_right' keys or an empty list
+                                if client/server is offline or if an error occurred.
+        """
+        if not self.main_app.oaio_client:
+            return []
+
+        usr_acc = self._userz_acc
+        if not usr_acc or self.oaio_id != self._set_oaio_id:
+            usr_acc = self.main_app.oaio_client.userz_access(self.oaio_id)
+            self._set_userz_acc = usr_acc
+            self._userz_acc = usr_acc = deepcopy(usr_acc)
+            self._set_oaio_id = self.oaio_id
+        return usr_acc
+
+    # ******   public methods   ******
+
+    def invalidate_cached_user_access_rights(self):
+        """ call to force reload of oaio user access rights. """
+        self._userz_acc = []
+        self._set_userz_acc = []
+
+    def userz_access_index(self, username: OaioUserIdType = '') -> int:
+        """ determine the index of a user within the userz access list.
+
+        :param username:            username to search for, defaults to current user if not specified.
+        :return:                    index of the current/specified user in the userz access rights list
+                                    or -1 if user does not exist in the userz access list.
+        """
+        username = username or self.main_app.user_id
+
+        # found = deep_search(userz_acc, lambda p, k, v: v['username'] == username, leaf_types=(dict, ))
+        # return found and found[0][1] or -1
+        for usr_idx, usr_acc in enumerate(self.userz_access_rights):
+            if usr_acc['username'] == username:
+                return usr_idx
+        return -1
+
+
 class LiszDataMixin:
     """ lisz data model - independent from used GUI framework. """
-    root_node: LiszNode = []        #: root of lisz data structure
-    current_node_items: LiszNode    #: node item data of the current node / sub list (stored as app state via root_node)
-    filtered_indexes: List[int]     #: indexes of the filtered/displayed items in the current node
-    # additional app-common attributes (never directly referenced/needed, keep for completeness/documentation).
-    filter_selected: bool = False   #: True to hide/filter selected node items
-    filter_unselected: bool = False  #: True to hide/filter unselected node items
+    root_node: LiszNode = []                            #: root node of lisz data structure
+    current_node_items: LiszNode                        #: currently displayed/selected node
+    filtered_indexes: List[int]                         #: indexes of the filtered/displayed items in the current node
 
-    # mixin shadow attributes - implemented by :class:`~ae.console.ConsoleApp` or :class:`~ae.gui_app.MainAppBase`
-    debug_level: int                #: :attr:`~AppBase.debug_level`
-    flow_id: str                    #: current attr:`flow id <ae.gui_app.MainAppBase.flow_id>`
-    flow_path: List[str]            #: :attr:`flow path <ae.gui_app.MainAppBase.flow_path>` ref. current node
+    oaio_client: Optional[OaioClient] = None            #: optional oaio server client (if OAIO_HOST_NAME is set)
+    oaio_refs: dict[str, list[LiszItem]] = {}           #: shared oaios: key=oaio id, val=item refs in root_node tree
+
+    # additional app-common attributes (indirectly referenced from main.py and main.kv, also referenced from app states)
+    filter_selected: bool = False                       #: True to hide/filter-out selected node items
+    filter_unselected: bool = False                     #: True to hide/filter-out unselected node items
+
+    # mixin shadow attributes - implemented by :class:`~ae.console.ConsoleApp` or :class:`~ae.gui_app.MainAppBase`  ***
+    debug_level: int                                    #: current :attr:`~AppBase.debug_level`
+    flow_id: str                                        #: :attr:`current flow id <ae.gui_app.MainAppBase.flow_id>`
+    flow_path: List[str]                                #: :attr:`current flow path <ae.gui_app.MainAppBase.flow_path>`
+    user_id: str                                        #: :attr:`~ae.console.AppBase.user_id` from :mod:`ae.console`
 
     _refreshing_data: bool = False                      #: DEBUG True while running :meth:`~.refresh_all` method
 
-    # abstract methods mostly implemented by :mod:`ae.gui_app`, some by the inheriting main app class
+    # ******   abstract methods that are implemented by :mod:`ae.gui_app`, :mod:`ae.console` or :mod:`ae.core`   ******
 
     call_method: Callable
     call_method_delayed: Callable
+    call_method_repeatedly: Callable
     change_app_state: Callable
     change_flow: Callable
     flow_path_action: Callable
+    get_variable: Callable
     play_sound: Callable
-    refresh_node_widgets: Callable      # implemented by the inheriting main app class
+    popups_opened: Callable
+    vpo: Callable
 
-    # helper methods
+    # ******   abstract methods implemented by the inheriting GUI-specific main app class   ********************
+
+    refresh_node_widgets: Callable
+
+    # ******   private methods   **************************************************************************************
+
+    def _refresh_oaio_refs(self):
+        if not self.oaio_client:
+            return
+
+        refs = {}
+        for path, _key, oaio_id in deep_search(self.root_node, lambda p, k, v: k == 'oid'):
+            item = path[-1][0]
+            assert item[_key] == oaio_id
+            if oaio_id in refs:
+                refs[oaio_id].append(item)
+            else:
+                refs[oaio_id] = [item]
+        self.oaio_refs = refs
+
+        self.unused_oaio_refs = set(self.oaio_client.client_objectz.keys()) - set(refs.keys())
+
+    def _refresh_oaio_values(self):
+        for oaio_id, refs in self.oaio_refs.items():
+            assert oaio_id
+            values = self.oaio_client.client_objectz[oaio_id].client_values
+            for item in refs:
+                assert item['oid'] == oaio_id
+                assert NAME_VALUES_KEY in values and values[NAME_VALUES_KEY]
+                item['sel'] = values.get('sel', 0)
+
+    def _sync_with_oaio_server(self, *_args):
+        print(f" >>>> SYNC_WITH_OAIO_SERVER {'enabled' if self.oaio_client else 'disabled'}; {_args=}")
+        if self.oaio_client and self.oaio_client.synchronize_with_server_if_online():
+            self._refresh_oaio_refs()
+            print(f"      refreshed oaio refs; {self.oaio_refs=} {self.unused_oaio_refs=}")
+            self._refresh_oaio_values()
+            print(f"      updated oaio values from refreshed client objectz; {self.oaio_client.client_objectz=}")
+
+    # ******   helper methods   ***************************************************************************
 
     def add_item(self, nid: LiszItem, node_to_add_to: Optional[LiszNode] = None, new_item_index: int = 0) -> str:
         """ add item (leaf or node) to currently displayed node.
@@ -436,6 +631,21 @@ class LiszDataMixin:
 
         return "\n".join(errors)
 
+    def change_item_sel(self, item: LiszItem, value: bool):
+        """ changes the selected state of a given item to the provided value, and sync it if it is a registered oaio.
+
+        :param item:            lisz node item whose selected state will be updated.
+        :param value:           the new selected state to be applied to the item.
+        """
+        old_val = item_sel_filter(item)
+        if value:
+            item['sel'] = 1.0
+        else:
+            item.pop('sel', None)
+
+        if old_val is not value and self.oaio_client and (oaio_id := item.get('oid')):
+            self.oaio_client.update_object(oaio_id, {'sel': item.get('sel', 0)})
+
     def change_sub_node_sel(self, node: LiszNode, set_sel_to: bool):
         """ change the selection of all the sub-leaves of the passed node to the specified value.
 
@@ -443,11 +653,11 @@ class LiszDataMixin:
         :param set_sel_to:      True will only toggle the unselected sub-item leaves, False only the selected ones.
         """
         for item in node:
-            item.pop('sel', None)       # always first remove sel left-overs
+            self.change_item_sel(item, False)                       # item.pop('sel', None) #first remove sel left-overs
             if 'node' in item:
                 self.change_sub_node_sel(item['node'], set_sel_to)
             if set_sel_to:
-                item['sel'] = 1.0
+                self.change_item_sel(item, True)                    # item['sel'] = 1.0
 
     def current_item_or_node_literal(self) -> str:
         """ return the currently focused/displayed item or node as repr string.
@@ -488,14 +698,17 @@ class LiszDataMixin:
         return del_items
 
     def edit_validate(self, old_item_index: int, new_id: Optional[str] = None, want_node: Optional[bool] = None,
-                      parent_node: Optional[LiszNode] = None, new_item_index: int = 0) -> str:
-        """ validate the user changes after adding a new item or editing an existing item.
+                      parent_node: Optional[LiszNode] = None, new_item_index: int = 0, editor: Any = None,
+                      oaio_id: Optional[OaioIdType] = None) -> str:
+        """ validate and save the user changes after adding/importing a new item or editing an existing item.
 
         :param old_item_index:  index in the current node of the edited item or -1 if a new item (to be added).
-        :param new_id:          new/edited id string.
+        :param new_id:          new/edited id string. passing an empty string for an existing item will delete it.
         :param want_node:       True if the new/edited item will have a sub-node, False if not.
         :param parent_node:     node where the edited/added item as to be updated/inserted (default=current list).
         :param new_item_index:  index where the new item have to be inserted (default=0, ignored in edit item mode).
+        :param editor:          ItemEditor popup instance (if called from it) with its old/new user access rights.
+        :param oaio_id:         new oaio id for import called from on_node_import()/import_items(); default: None.
         :return:                empty string on successful edit validation or on cancellation of new item (with
                                 empty id string), else error string or
                                 `'request_delete_confirmation_for_item'` if the user has to confirm the deletion
@@ -509,7 +722,7 @@ class LiszDataMixin:
 
         if new_id is not None:
             if not new_id:
-                # on empty id cancel addition (if add_item), else request confirmation from user for item deletion
+                # on empty id string cancel addition (if add_item), else request user confirmation for item deletion
                 return "" if add_item else 'request_delete_confirmation_for_item'
 
             if add_item:
@@ -521,18 +734,52 @@ class LiszDataMixin:
 
             found_item_index = self.find_item_index(new_id, searched_node=parent_node)
             if found_item_index != -1 and (add_item or found_item_index != old_item_index):
-                return get_f_string("item id '{new_id}' exists already")
+                msg = self.flow_path_text(self.flow_path, display_root=True)
+                return get_f_string("item id '{new_id}' exists already") + (" (" + msg + ")" if msg else "")
 
+        nid = dict(id=new_id) if add_item else parent_node[old_item_index]
+        oaio_id = oaio_id or nid.get('oid')
+
+        # pass user access changes of registered item to server
+        if editor and self.oaio_client:
+            if editor.oaio_is_registered and (want_node or nid.get('node')):
+                return get_f_string("nodes cannot be registered; change either to an item or unregister '{new_id}'")
+
+            rights_changes = editor.userz_access_changes
+            for usr_nam, old_right, new_right in rights_changes:
+                if new_right == CREATE_ACCESS_RIGHT:
+                    assert not oaio_id and usr_nam == self.user_id and old_right == NO_ACCESS_RIGHT
+                    oai_obj = self.oaio_client.register_object({NAME_VALUES_KEY: nid['id']})
+                    if not oai_obj:
+                        return self.oaio_client.error_message
+                    oaio_id = oai_obj.oaio_id
+                elif old_right in (CREATE_ACCESS_RIGHT, DELETE_ACCESS_RIGHT) and new_right == NO_ACCESS_RIGHT:
+                    if oaio_id:    # prevent double unregister (if user with DELETE_ACCESS_RIGHT did unregister)
+                        if self.oaio_client.unregister_object(oaio_id):
+                            return self.oaio_client.error_message
+                        oaio_id = ''
+                else:
+                    assert oaio_id
+                    pubz_id = self.oaio_client.upsert_subscription(oaio_id, usr_nam, new_right)
+                    if not pubz_id:
+                        return self.oaio_client.error_message
+
+            if rights_changes:
+                editor.invalidate_cached_user_access_rights()
+
+        # save changes in item
+        if oaio_id:
+            nid['oid'] = oaio_id
+        else:
+            nid.pop('oid', None)
         if add_item:                        # add new item
             if not new_id:
                 return ""
-            nid = dict(id=new_id)
             if want_node:
                 nid['node'] = []            # type: ignore   # mypy not supports recursive types see issue #731
             parent_node.insert(new_item_index, nid)
 
         else:                               # edit item
-            nid = parent_node[old_item_index]
             if new_id:
                 nid['id'] = new_id
             if want_node is not None and want_node != ('node' in nid):  # note: != has lower priority than in operator
@@ -564,10 +811,15 @@ class LiszDataMixin:
         try:
             # the alternative `os.makedirs(exist_ok=True)` has problems on POSIX with '..' in the path
             pathlib.Path(file_path).mkdir(parents=True, exist_ok=True)
-            err_msg = "" if write_file_text(pformat(node), os.path.join(file_path, file_name)) \
-                else f"export_node() error writing to file {os.path.join(file_path, file_name)}"
+            file_path = os.path.join(file_path, file_name)
+            if write_file_text(pformat(node), file_path):
+                return ""
+
+            err_msg = f"export_node() error writing to file {file_path}"
+
         except (FileExistsError, FileNotFoundError, OSError, ValueError) as ex:
             err_msg = str(ex)
+
         return err_msg
 
     def find_item_index(self, item_id: str, searched_node: Optional[LiszNode] = None) -> int:
@@ -736,54 +988,107 @@ class LiszDataMixin:
         # noinspection PyUnresolvedReferences
         return super().global_variables(FLOW_PATH_ROOT_ID=FLOW_PATH_ROOT_ID, **patches)  # type: ignore
 
-    def importable_node_files(self, folder_path: str = ".") -> NodeFilesInfo:
-        """ load and check all nodes found in the app folder documents of this app.
+    def importable_files_nodes(self, folder_path: str) -> LiszNode:
+        """ check all files found in the specified folder_path and load and return them as a LiszNode structure.
 
-        :param folder_path: path to the folder where the node files are situated (def=current working directory).
-        :return:            list of node file tuples of (node_name, node, file_path, error-message).
+        :param folder_path: path to the folder where the importable files are situated.
+        :return:            list of item/sub-node dicts for each found and importable file.
+                            if the file content is inappropriate or if an error occurred then the item dict has
+                            an item key '_err_' with the respective error-message in its value.
         """
-        node_file_info_tuples = []
-        for node_file in os.scandir(folder_path):
-            # noinspection PyUnresolvedReferences
-            file_name = node_file.name
-            # noinspection PyUnresolvedReferences
-            if file_name.endswith(NODE_FILE_EXT) and node_file.is_file():
-                # noinspection PyUnresolvedReferences
-                node_file_info_tuples.append(self.import_file_info(node_file.path))
-        return node_file_info_tuples
+        node = []
+        errors = []
+        for file_path in Collector().collect(folder_path, append=NODE_FILE_PREFIX + "*" + NODE_FILE_EXT).files:
+            item = self.import_file_item(file_path)
+
+            if '_err_' in item:
+                errors.append(item)
+            else:
+                node.append(item)           # all the items to be inserted as sub-node into the current list
+                if item['id']:
+                    item = deepcopy(item)
+                    item['id'] = ''
+                    node.append(item)       # all the items to be inserted as items into the current list
+
+        if not node and not errors:
+            errors.append({'_err_': get_f_string("importable items not found in folder '{folder_path}'")})
+
+        return node + errors
+
+    def importable_oaios_node(self) -> LiszNode:
+        """ check subscribed oaio and load and return them as a LiszNode structure.
+
+        :return:            list of item dicts for each subscribed oaio or empty list if user has no subscription
+                            or if the internet or the oaio server is not available.
+        """
+        node = []
+        if self.oaio_client:
+            for oaio_id, oai_obj in self.oaio_client.client_objectz.items():
+                node.append({'id': oai_obj.client_values[NAME_VALUES_KEY], 'oid': oaio_id})
+
+            if node:
+                oaio_items = deepcopy(node)
+                node = [{'id': get_f_string("from interchange"), 'node': oaio_items}]
+                for item in oaio_items:
+                    node.append({'id': '', 'node': [item]})
+
+        return node
+
+    def importable_text_node(self, text: str) -> LiszNode:
+        """ check text block content and if contains a valid importable item, then return it as a LiszNode structure.
+
+        :text:              text block content to check and convert to a node list (e.g. from clipboard).
+        :return:            importable items parsed from the specified text directly as items and as node or
+                            list of 1 dict with the key '_err_' and the respective error-message as the value
+                            if text block content is empty/invalid.
+        """
+        node = []
+        if text:
+            err_msg, flow_path_text, sub_node = flow_path_items_from_text(text)
+            if err_msg:
+                return [{'_err_': err_msg}]
+
+            flow_path = self.flow_path_from_text(flow_path_text, skip_check=True)
+            if flow_path:
+                node.append({'id': flow_path[-1], 'node': sub_node})
+            node.append({'id': '', 'node': sub_node})        # import multiple items directly (w/o creating a node)
+
+        if not node:
+            return [{'_err_': get_f_string("text block '{text}' is not a valid importable item")}]
+
+        return node
 
     @staticmethod
-    def import_file_info(file_path: str, node_name: str = "") -> NodeFileInfo:
-        """ load node file and determine node content.
+    def import_file_item(file_path: str) -> LiszItem:
+        """ load node file and determine the importable item(s).
 
-        :param file_path:   path to the node file to import.
-        :param node_name:   optional name/id of the parent node name. if not passed then it will be determined
-                            from the file name (removing :data:`NODE_FILE_PREFIX` and file extension).
-        :return:            node file info tuple as: (node name, node-data or empty list, file path, error message).
+        :param file_path:   path of the node file to import.
+        :return:            the item with the id created from the file name and a node with sub-items.
+                            if the file content is inappropriate or if an import error occurred then the returned dict
+                            has only the key '_err_' with the error-message as its value.
         """
-        if not node_name:
-            node_name = os.path.splitext(os.path.basename(file_path))[0]
-            if node_name.startswith(NODE_FILE_PREFIX):
-                node_name = node_name[len(NODE_FILE_PREFIX):]
+        nid = os.path.splitext(os.path.basename(file_path))[0]  # get node id from basename w/o extension/NODE_FILE_EXT
+        if nid.startswith(NODE_FILE_PREFIX):
+            nid = nid[len(NODE_FILE_PREFIX):]
 
         content = read_file_text(file_path, error_handling='strict')
         if content is None:
-            return node_name, [], file_path, "file load error"
+            return {'_err_': get_f_string("import file '{file_path}' could not be loaded")}
 
         file_len = len(content)
         if file_len > IMPORT_NODE_MAX_FILE_LEN:
-            return (node_name, [], file_path,
-                    f"import file is bigger than {IMPORT_NODE_MAX_FILE_LEN} bytes ({file_len})")
+            return {'_err_': get_f_string(
+                "import file '{file_path}' is bigger than {IMPORT_NODE_MAX_FILE_LEN} bytes ({file_len})")}
 
         err_msg, _, node = flow_path_items_from_text(content)       # ignore optional flow path given in 1st line
         if err_msg or not node:
-            return node_name, [], file_path, "invalid file content or empty file; ERR=" + err_msg
+            return {'_err_': get_f_string("import file '{file_path}' content is invalid or empty; {err_msg}")}
 
         if len(node) > IMPORT_NODE_MAX_ITEMS:
-            return (node_name, [], file_path,
-                    f"import file contains more than {IMPORT_NODE_MAX_ITEMS} items ({len(node)})")
+            return {'_err_': get_f_string(
+                "import file '{file_path}' contains more than {IMPORT_NODE_MAX_ITEMS} items ({len(node)})")}
 
-        return node_name, node, file_path, ""
+        return {'id': nid, 'node': node}
 
     def import_items(self, node: LiszNode, parent: Optional[LiszNode] = None, item_index: int = 0) -> str:
         """ import passed node items into the passed parent/destination node at the given index.
@@ -795,7 +1100,8 @@ class LiszDataMixin:
         """
         error_messages = []
         for item in node:
-            err_msg = self.edit_validate(-1, item['id'], parent_node=parent, new_item_index=item_index)
+            err_msg = self.edit_validate(-1, item['id'], parent_node=parent, new_item_index=item_index,
+                                         oaio_id=item.get('oid'))
             if err_msg:
                 error_messages.append(err_msg)
             else:
@@ -832,10 +1138,18 @@ class LiszDataMixin:
         """
         if searched_node is None:
             searched_node = self.current_node_items
+
         index = self.find_item_index(item_id, searched_node=searched_node)
         if index != -1:
             return searched_node[index]
-        return dict(id=item_id)
+
+        return dict(id=item_id)     # new dict for new item to add
+
+    def load_app_states(self):
+        """ overriding :meth:`ae.gui_app.MainAppBase.load_app_states` to populate or actualize self.oaio_refs """
+        # noinspection PyUnresolvedReferences
+        super().load_app_states()
+        self._refresh_oaio_refs()
 
     def move_item(self, dragged_node: LiszNode, dragged_id: str,
                   dropped_path: Optional[List[str]] = None, dropped_id: str = '') -> bool:
@@ -870,7 +1184,7 @@ class LiszDataMixin:
 
     def node_info(self, node: LiszNode, what: Tuple[str, ...] = (), recursive: bool = True
                   ) -> Dict[str, Union[int, str, List[str]]]:
-        """ determine statistics info for the node specified by :paramref:`~node_info.flow_path`.
+        """ determine statistics info for the node specified by :paramref:`~node_info.node`.
 
         :param node:            node to get info for.
 
@@ -903,8 +1217,22 @@ class LiszDataMixin:
 
         return {k: v for k, v in locals().items() if not what or k in what}
 
+    def on_app_build(self):
+        """ gui app pre-build callback/event to initialize the oaio client. """
+        self.vpo("LiszDataMixin.on_app_build() called")
+        # noinspection PyUnresolvedReferences
+        super().on_app_build()
+        if oaio_host := os.environ.get('OAIO_HOST_NAME'):
+            self.oaio_client = OaioClient(oaio_host,
+                                          {'username': os.environ['OAIO_USERNAME'],
+                                           'password': os.environ['OAIO_PASSWORD']})
+            self._sync_with_oaio_server()
+            self.call_method_repeatedly(self.get_variable('poll_interval', default_value=6.9),
+                                        self._sync_with_oaio_server)
+
     def on_app_state_root_node_save(self, root_node: LiszNode) -> LiszNode:
         """ shrink root_node app state variable before it get saved to the config file. """
+        self.vpo("LiszDataMixin.on_app_state_root_node_save() called")
         self.shrink_node_size(root_node)
         return root_node
 
@@ -917,6 +1245,7 @@ class LiszDataMixin:
         :param _event_kwargs:   unused.
         :return:                True to process flow id change.
         """
+        self.vpo(f"LiszDataMixin.on_filter_toggle({toggle_attr=}) called")
         # inverted filter will be set to False if was True and toggled filter get changed to True.
         invert_attr = 'filter_unselected' if toggle_attr == 'filter_selected' else 'filter_selected'
 
@@ -952,17 +1281,6 @@ class LiszDataMixin:
         event_kwargs['changed_event_name'] = 'refresh_all'
         return True
 
-    def on_item_sel_toggle(self, item_id: str, event_kwargs: dict) -> bool:
-        """ toggle selection of leaf item.
-
-        :param item_id:         item id of the leaf to toggle selection for.
-        :param event_kwargs:    event kwargs.
-        :return:                True to process/change flow id.
-        """
-        self.toggle_item_sel(self.find_item_index(item_id))
-        event_kwargs['flow_id'] = id_of_flow('focus', 'item', item_id)
-        return True
-
     def on_item_sel_change(self, item_id: str, event_kwargs: dict) -> bool:
         """ toggle, set or reset in the current node the selection of a leaf item or of the sub-leaves of a node item.
 
@@ -976,6 +1294,7 @@ class LiszDataMixin:
         for more sophisticated lisz app implementations, like e.g. the
         `kivy lisz demo app <https://gitlab.com/ae-group/kivy_lisz>`__ .
         """
+        self.vpo(f"LiszDataMixin.on_item_sel_change/confirming({item_id=}, {event_kwargs=}) called")
         node_idx = self.find_item_index(item_id)
         set_sel_to = event_kwargs['set_sel_to']
         item = self.current_node_items[node_idx]
@@ -983,7 +1302,7 @@ class LiszDataMixin:
         if node is not None:
             self.change_sub_node_sel(node, set_sel_to)
             if set_sel_to:
-                item['sel'] = 1.0
+                self.change_item_sel(item, True)    # item['sel'] = 1.0
         else:
             self.toggle_item_sel(node_idx)
         event_kwargs['changed_event_name'] = 'refresh_node_widgets'
@@ -992,6 +1311,18 @@ class LiszDataMixin:
 
     on_item_sel_confirming = on_item_sel_change     #: confirming sub-list item de-/selection from ItemSelConfirmPopup
 
+    def on_item_sel_toggle(self, item_id: str, event_kwargs: dict) -> bool:
+        """ toggle selection of leaf item.
+
+        :param item_id:         item id of the leaf to toggle selection for.
+        :param event_kwargs:    event kwargs.
+        :return:                True to process/change flow id.
+        """
+        self.vpo(f"LiszDataMixin.on_item_sel_toggle({item_id=}, {event_kwargs=}) called")
+        self.toggle_item_sel(self.find_item_index(item_id))
+        event_kwargs['flow_id'] = id_of_flow('focus', 'item', item_id)
+        return True
+
     def on_key_press(self, modifiers: str, key_code: str) -> bool:
         """  check key press event to be handled and processed as command/action.
 
@@ -999,22 +1330,21 @@ class LiszDataMixin:
         :param key_code:        key code string.
         :return:                True if key event got processed/used, else False.
         """
+        self.vpo(f"LiszDataMixin.on_key_press {modifiers=} {key_code=}")
+
         if modifiers == 'Ctrl' and key_code in ('c', 'v', 'x'):
             if self.call_method('on_clipboard_key_' + key_code):    # redirect to framework-specific implementation
                 return True
 
         elif key_code == 'r':
-            if modifiers == 'Shift':
-                self.change_app_state('flow_path', [])  # quick jump to root (also repairing any flow path errors)
-                self.change_app_state('flow_id', '')
             self.refresh_all()
             return True
 
         flo_act = flow_action(self.flow_id)
-        if modifiers or flo_act not in ('', 'focus'):
+        if modifiers or flo_act not in ('', 'focus') or self.popups_opened():
             return False
 
-        # handle hot key without a modifier key and while in item list, first current item flow changes
+        # handle hot key without a modifier and while in item list and no open popups, first current item flow changes
         focused_id = flo_act == 'focus' and flow_key(self.flow_id)
         if key_code == 'up':
             self.focus_neighbour_item(-1)
@@ -1078,6 +1408,7 @@ class LiszDataMixin:
 
         :return:                True to process/change flow.
         """
+        self.vpo(f"LiszDataMixin.on_node_extract({flow_path_text=}, {event_kwargs=}) called")
         flow_path = ast.literal_eval(flow_path_text) if flow_path_text and flow_path_text[0] == '[' else \
             self.flow_path_from_text(flow_path_text)
         node = self.flow_path_node(flow_path)
@@ -1107,7 +1438,7 @@ class LiszDataMixin:
         if extract_action in ('copy', 'cut'):
             self.call_method('on_clipboard_key_c', pformat(extract_node))  # Clipboard.copy(repr(node))
         elif extract_action == 'export':
-            self.export_node(flow_path, file_path=event_kwargs.get('export_path', '.'), node=extract_node)
+            self.export_node(flow_path, file_path=event_kwargs.get('export_path', '..'), node=extract_node)
         elif extract_action == 'share':
             self.call_method_delayed(0.69, 'share_node', flow_path, node=extract_node)
 
@@ -1125,6 +1456,7 @@ class LiszDataMixin:
         :param event_kwargs:    event arguments (used to reset flow id).
         :return:                always True to process/change flow.
         """
+        self.vpo(f"LiszDataMixin.on_node_jump({flow_path_text=}, {event_kwargs=}) called")
         flow_path = self.flow_path_from_text(flow_path_text)
 
         # cannot close popup here because the close event will be processed in the next event loop
@@ -1142,6 +1474,60 @@ class LiszDataMixin:
         event_kwargs['flow_id'] = id_of_flow('')
         event_kwargs['reset_last_focus_flow_id'] = True             # reset _last_focus_flow_id of last node
         event_kwargs['changed_event_name'] = 'refresh_all'
+
+        return True
+
+    def on_user_access_change(self, _flo_key: str, event_kwargs: Dict[str, Any]):
+        """ change oaio access right for item and user, called from the UserAccessRightPopup menu within the ItemEditor.
+
+        :param _flo_key:        unused flow key.
+        :param event_kwargs:    the kwargs of the pressed button (with new access right) are:
+                                editor, user_id, new_right and optional others_right (bulk grant/revoke access rights).
+        :return:                True if no error occurred (to allow flow change).
+        :raise AssertionError:  if the specified event_kwargs are invalid.
+        """
+        self.vpo(f"LiszDataMixin.on_user_access_change({event_kwargs=}) called")
+        editor = event_kwargs['editor']
+        assert isinstance(editor, EditorOaioMixin), f"{editor=} kwarg does not inherit the EditorOaioMixin class"
+        registered = editor.oaio_is_registered
+        usr_acc = editor.userz_access_rights
+
+        new_right = event_kwargs['new_right']
+        assert ((new_right != CREATE_ACCESS_RIGHT) if registered else (new_right != NO_ACCESS_RIGHT)) and \
+            new_right in list(ACCESS_RIGHTS) + [NO_ACCESS_RIGHT], f"bad {new_right=}"
+
+        chg_usr_id = event_kwargs['user_id']
+        chg_usr_idx = editor.userz_access_index(username=chg_usr_id)
+        assert not chg_usr_id or chg_usr_idx != -1, f"user {chg_usr_id=} is not registered on the oaio server"
+        log_usr_idx = editor.userz_access_index()
+        assert not self.user_id or log_usr_idx != -1, f"user {self.user_id=} is not registered on the oaio server"
+
+        others_right = event_kwargs.get('others_right')
+
+        if others_right:
+            exp = ((NO_ACCESS_RIGHT, ) if registered else (DELETE_ACCESS_RIGHT, READ_ACCESS_RIGHT, UPDATE_ACCESS_RIGHT))
+            assert others_right in exp, f"bad {others_right=}, expected one of {exp}"
+            assert chg_usr_idx == log_usr_idx, f"{chg_usr_idx=} has to be {log_usr_idx=} if {others_right=} specified"
+            exp_right = NO_ACCESS_RIGHT if registered else CREATE_ACCESS_RIGHT
+            assert new_right == exp_right, f"bad {new_right=} (expected {exp_right}) to " + (
+                "revoke access" if registered else "register") + f" {others_right=} for all other users"
+            log_right = usr_acc[log_usr_idx]['access_right']
+            assert not registered or log_right in (CREATE_ACCESS_RIGHT, DELETE_ACCESS_RIGHT), \
+                f"authenticated user {self.user_id=} has insufficient rights {log_right}"
+
+            for usr_idx in range(len(usr_acc)):
+                usr_acc[usr_idx]['access_right'] = others_right
+
+        elif chg_usr_idx != log_usr_idx:
+            assert new_right != CREATE_ACCESS_RIGHT, f"bad {new_right=} to register if {chg_usr_idx=} != {log_usr_idx=}"
+
+            if not registered:
+                usr_acc[log_usr_idx]['access_right'] = CREATE_ACCESS_RIGHT
+
+        else:   # auth user want to change its own access right
+            assert not registered, f"use others_right to change/revoke registration for the authenticated {chg_usr_id=}"
+
+        usr_acc[chg_usr_idx]['access_right'] = new_right
 
         return True
 
@@ -1242,7 +1628,5 @@ class LiszDataMixin:
 
         :param node_idx:            list index of the item in the current node to change the selection for.
         """
-        if item_sel_filter(self.current_node_items[node_idx]):
-            self.current_node_items[node_idx].pop('sel', None)
-        else:
-            self.current_node_items[node_idx]['sel'] = 1.0
+        nid = self.current_node_items[node_idx]
+        self.change_item_sel(nid, not item_sel_filter(nid))

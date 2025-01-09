@@ -1,16 +1,16 @@
-<!-- THIS FILE IS EXCLUSIVELY MAINTAINED by the project ae.ae V0.3.94 -->
+<!-- THIS FILE IS EXCLUSIVELY MAINTAINED by the project ae.ae V0.3.95 -->
 <!-- THIS FILE IS EXCLUSIVELY MAINTAINED by the project aedev.tpl_namespace_root V0.3.14 -->
-# lisz_app_data 0.3.52
+# lisz_app_data 0.3.53
 
 [![GitLab develop](https://img.shields.io/gitlab/pipeline/ae-group/ae_lisz_app_data/develop?logo=python)](
     https://gitlab.com/ae-group/ae_lisz_app_data)
 [![LatestPyPIrelease](
-    https://img.shields.io/gitlab/pipeline/ae-group/ae_lisz_app_data/release0.3.51?logo=python)](
-    https://gitlab.com/ae-group/ae_lisz_app_data/-/tree/release0.3.51)
+    https://img.shields.io/gitlab/pipeline/ae-group/ae_lisz_app_data/release0.3.52?logo=python)](
+    https://gitlab.com/ae-group/ae_lisz_app_data/-/tree/release0.3.52)
 [![PyPIVersions](https://img.shields.io/pypi/v/ae_lisz_app_data)](
     https://pypi.org/project/ae-lisz-app-data/#history)
 
->ae_lisz_app_data module 0.3.52.
+>ae_lisz_app_data package 0.3.53.
 
 [![Coverage](https://ae-group.gitlab.io/ae_lisz_app_data/coverage.svg)](
     https://ae-group.gitlab.io/ae_lisz_app_data/coverage/index.html)
@@ -39,7 +39,7 @@
 
 
 execute the following command to install the
-ae.lisz_app_data module
+ae.lisz_app_data package
 in the currently active virtual environment:
  
 ```shell script
@@ -57,7 +57,7 @@ following command in the root folder of this repository
 pip install -e .[dev]
 ```
 
-the last command will install this module portion, along with the tools you need
+the last command will install this package portion, along with the tools you need
 to develop and run tests or to extend the portion documentation. to contribute only to the unit tests or to the
 documentation of this portion, replace the setup extras key `dev` in the above command with `tests` or `docs`
 respectively.
