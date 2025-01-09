@@ -234,7 +234,7 @@ from ae.oaio_model import (  # type: ignore
 from ae.oaio_client import OaioClient, UserzAccessType                                          # type: ignore
 
 
-__version__ = '0.3.54'
+__version__ = '0.3.55'
 
 
 register_package_translations()
