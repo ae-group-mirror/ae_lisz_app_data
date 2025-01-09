@@ -1,6 +1,8 @@
 # dependencies of the lisz_app_data portion
 ae_base
+ae_deep
 ae_files
+ae_paths
 ae_i18n
 ae_oaio_client
 ae_core
