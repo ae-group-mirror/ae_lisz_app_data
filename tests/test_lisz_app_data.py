@@ -10,15 +10,17 @@ from unittest.mock import MagicMock, PropertyMock, patch
 
 from ae.base import TESTS_FOLDER, read_file, write_file
 from ae.files import read_file_text
+from ae.i18n import get_text
 from ae.oaio_model import (
     CREATE_ACCESS_RIGHT, DELETE_ACCESS_RIGHT, NO_ACCESS_RIGHT, READ_ACCESS_RIGHT, UPDATE_ACCESS_RIGHT,
     now_stamp, object_id)
 from ae.gui_app import id_of_flow, MainAppBase
 
 from ae.lisz_app_data import (
-    FLOW_PATH_ROOT_ID, FLOW_PATH_TEXT_SEP, IMPORT_NODE_MAX_FILE_LEN, IMPORT_NODE_MAX_ITEMS,
+    FLOW_PATH_ROOT_ID, FLOW_PATH_TEXT_SEP, FOCUS_FLOW_PREFIX, IMPORT_NODE_MAX_FILE_LEN, IMPORT_NODE_MAX_ITEMS,
     NODE_FILE_EXT, NODE_FILE_PREFIX,
-    check_item_id, correct_item_id, flow_path_items_from_text, item_sel_filter, item_unsel_filter,
+    check_item_id, correct_item_id, flow_path_items_from_text, item_import_button_text, item_sel_filter,
+    item_unsel_filter,
     EditorOaioMixin, LiszDataMixin)
 
 
@@ -122,6 +124,28 @@ class TestHelperFunctions:
         assert flow_path_items_from_text("{ignore 1st character") == ("", '', [{'id': "ignore 1st character"}])
         assert flow_path_items_from_text("[ignore 1st/last chr]") == ("", '', [{'id': "ignore 1st last chr"}])
 
+        assert flow_path_items_from_text("{'id':")[0].startswith("item format parsing error in")
+
+    def test_item_import_button_text(self):
+        text = item_import_button_text(dict(_err_="error msg"), "source xy")
+        assert "source xy" in text
+
+        text = item_import_button_text(dict(id="iid", node=[dict(id='nid')]), "source xy")
+        assert "iid" in text
+        assert "source xy" in text
+
+        text = item_import_button_text(dict(id="", node=[dict(id='nid')]), "source xy")
+        assert "nid" in text
+
+        text = item_import_button_text(dict(id="", node=[dict(id='source xy\nnid')]), "source xy")
+        assert "nid" in text
+        assert "source xy" in text
+        assert text.startswith(FOCUS_FLOW_PREFIX + "\nnid" )
+
+        text = item_import_button_text(dict(id="", node=[dict(id='nid1'), dict(id="nid2")]), "source xy")
+        assert "source xy" in text
+        assert text.startswith(str(2) + " " + get_text("items") )
+
     def test_item_sel_filter(self):
         assert not item_sel_filter(dict(id='3'))
         assert item_sel_filter(dict(id='6', sel=1))
@@ -167,6 +191,9 @@ class TestEditorOaioMixin:
 
         assert editor.user_can_unregister is False
 
+        editor.main_app.oaio_client = None
+        assert editor.user_can_unregister is False
+
     def test_user_can_unregister_mocking_userz_acc(self):
         editor = EditorOaioMixin()
         editor.item_data = {'oid': 'tstOaioId'}
@@ -194,6 +221,9 @@ class TestEditorOaioMixin:
 
         assert editor.user_is_creator is False
 
+        editor.main_app.oaio_client = None
+        assert editor.user_is_creator is False
+
     def test_user_is_creator_mocking_userz_acc(self):
         editor = EditorOaioMixin()
         editor.item_data = {'oid': 'tstOaioId'}
@@ -219,6 +249,9 @@ class TestEditorOaioMixin:
         editor.init_oaio_vars()
         editor.main_app = MagicMock()
 
+        assert editor.userz_access_changes == []
+
+        editor.main_app.oaio_client = None
         assert editor.userz_access_changes == []
 
     def test_userz_access_changes_single_user(self):
@@ -527,8 +560,8 @@ class TestLiszDataMixin:
     def test_edit_validate_edit_invalid(self, restore_app_env):
         app = AppTest()
         app.current_node_items = [dict(id='3'), dict(id='6')]
-        assert ' cannot contain ' in app.edit_validate(1, ' / ')
-        assert ' cannot contain ' in app.edit_validate(2, FLOW_PATH_TEXT_SEP)
+        assert ' cannot contain ' in app.edit_validate(1, FLOW_PATH_TEXT_SEP)
+        assert ' cannot contain ' in app.edit_validate(2, 'tst' + FLOW_PATH_TEXT_SEP)
         assert ' cannot contain ' in app.edit_validate(3, FLOW_PATH_TEXT_SEP + 'TST')
 
     def test_edit_validate_edit_duplicate(self, restore_app_env):
@@ -874,6 +907,30 @@ class TestLiszDataMixin:
                 assert '_err_' not in node_info
                 assert 'id' in node_info
                 assert 'node' not in node_info
+
+    def test_importable_text_node_errors(self, restore_app_env):
+        app = AppTest()
+
+        nodes_infos = app.importable_text_node("")
+        assert len(nodes_infos) == 1
+        node_info = nodes_infos[0]
+        assert '_err_' in node_info
+        assert 'id' not in node_info
+        assert 'node' not in node_info
+
+        nodes_infos = app.importable_text_node("[{'id':")
+        assert len(nodes_infos) == 1
+        node_info = nodes_infos[0]
+        assert '_err_' in node_info
+        assert 'id' not in node_info
+        assert 'node' not in node_info
+
+        nodes_infos = app.importable_text_node("[]")
+        assert len(nodes_infos) == 1
+        node_info = nodes_infos[0]
+        assert '_err_' in node_info
+        assert 'id' not in node_info
+        assert 'node' not in node_info
 
     def test_import_file_item(self, restore_app_env):
         app = AppTest()

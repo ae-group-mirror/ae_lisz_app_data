@@ -301,6 +301,7 @@ die obersten haupt-liste wird als
 "into focused sub-list '{focused_id}'": "innerhalb der fokusierten sub-liste '{focused_id}'",
 "Irmi's Shopping Lisz": "Irmi's Einkaufslisten",
 "item": "eintrag",
+"items": "einträge",
 "item format parsing error in '{text}'": "fehler beim einlesen eines eintrags aus '{text}'",
 "item id '{item_id}' ": "name des eintrags '{item_id}' ",
 "item id '{new_id}' exists already": "den eintrag '{new_id}' gibt es schon",
