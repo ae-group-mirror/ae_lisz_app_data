@@ -223,7 +223,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 from ae.base import norm_line_sep, norm_name                                                    # type: ignore
 from ae.deep import deep_search                                                                 # type: ignore
 from ae.files import read_file_text, write_file_text                                            # type: ignore
-from ae.i18n import get_f_string, register_package_translations                                 # type: ignore
+from ae.i18n import get_f_string, get_text, register_package_translations  # type: ignore
 from ae.paths import Collector                                                                  # type: ignore
 from ae.core import DEBUG_LEVEL_VERBOSE                                                         # type: ignore
 from ae.gui_app import id_of_flow, flow_action, flow_key, flow_path_strip, replace_flow_action  # type: ignore
@@ -234,16 +234,16 @@ from ae.oaio_model import (  # type: ignore
 from ae.oaio_client import OaioClient, UserzAccessType                                          # type: ignore
 
 
-__version__ = '0.3.55'
+__version__ = '0.3.56'
 
 
 register_package_translations()
 
 
 FLOW_PATH_ROOT_ID = '^^^^'  #: pseudo item id needed for flow path jumper and for drop onto leave item button
-FLOW_PATH_TEXT_SEP = " / "  #: flow path separator for :meth:`~LiszDataMixin.flow_path_text`
+FLOW_PATH_TEXT_SEP = " > "  #: flow path separator for :meth:`~LiszDataMixin.flow_path_text`
 
-FOCUS_FLOW_PREFIX = "->"    #: prefix shown in front of flow key of focused item
+FOCUS_FLOW_PREFIX = "=="    #: prefix shown in front of flow key of focused item
 
 INVALID_ITEM_ID_PREFIX_CHARS = '[' + '{'  #: invalid initial chars in item id (to detect id | literal in flow key)
 # currently only the '[' char is used (to put the node list data as literal in a flow key - see
@@ -345,6 +345,30 @@ def flow_path_items_from_text(text: str) -> Tuple[str, str, LiszNode]:
         node = []
 
     return parse_err_msg, flow_path_text, node
+
+
+def item_import_button_text(item: LiszItem, source: str) -> str:
+    """ return the translated button text/caption for to quick import an item/node from clipboard/file/oaio source.
+
+    :param item:                item, items or node to import or dict with an error message in the _err_ key..
+    :param source:              source text (untranslated)
+    :return:                    button text/caption string.
+    """
+    if '_err_' in item:
+        text = "(" + get_text("error") + ")"
+    else:
+        iid, node = item['id'], item['node']
+        if iid:
+            text = FLOW_PATH_TEXT_SEP + iid[:18] + f"({len(node)})"
+        elif len(node) == 1:
+            iid = node[0]['id']
+            if iid.startswith(source):
+                iid = iid[len(source):]
+            text = FOCUS_FLOW_PREFIX + iid
+        else:
+            text = str(len(node)) + " " + get_text("items")
+
+    return text + "\n[i][sup]" + get_text(source) + "[/sup][/i]"
 
 
 def item_sel_filter(item: LiszItem) -> bool:
@@ -1441,10 +1465,6 @@ class LiszDataMixin:
             self.export_node(flow_path, file_path=event_kwargs.get('export_path', '..'), node=extract_node)
         elif extract_action == 'share':
             self.call_method_delayed(0.69, 'share_node', flow_path, node=extract_node)
-
-        # dismiss prevents dropdown._reposition() weakref-err (refresh_all() recreates attach_to widget)
-        # event_kwargs['popups_to_close'][0].attach_to = None  # close() results in weakref-err in container.on_dismiss
-        # now fixed by resetting attach_to to None in MainAppBase.change_flow()
 
         self.play_sound(snd_name)
         return True
