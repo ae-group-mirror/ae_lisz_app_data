@@ -1089,7 +1089,7 @@ class TestLiszDataMixin:
 
         ose = os.environ
         _hst, _usr, _pwd = ose.get('OAIO_HOST_NAME', ""), ose.get('OAIO_USERNAME', ""), ose.get('OAIO_PASSWORD', "")
-        ose['OAIO_HOST_NAME'] = ose['OAIO_USERNAME'] = ose['OAIO_PASSWORD'] = 'tstTst'
+        app.user_id = ose['OAIO_HOST_NAME'] = ose['OAIO_USERNAME'] = ose['OAIO_PASSWORD'] = 'tstTst'
 
         with patch('ae.lisz_app_data.OaioClient', _stub):
             app.on_app_build()
@@ -1140,6 +1140,7 @@ class TestLiszDataMixin:
 
     def test_on_key_press_refresh_flow(self, restore_app_env):
         app = AppTest()
+        app.popups_opened = lambda *_args, **_kwargs: []
         assert app.on_key_press('', 'r')
 
     def test_on_key_press_pass(self, restore_app_env):
@@ -1186,12 +1187,16 @@ class TestLiszDataMixin:
 
     def test_on_key_press_clipboard(self, restore_app_env):
         app = AppTest()
+        app.popups_opened = lambda *_args, **_kwargs: []
+
         assert not app.on_key_press('Ctrl', 'c')
         assert not app.on_key_press('Ctrl', 'v')
         assert not app.on_key_press('Ctrl', 'x')
 
     def test_on_key_press_clipboard_with_handler(self, restore_app_env):
         app = AppTest()
+        app.popups_opened = lambda *_args, **_kwargs: []
+
         app.on_clipboard_key_c = lambda: True
         assert app.on_key_press('Ctrl', 'c')
         app.on_clipboard_key_v = lambda: True

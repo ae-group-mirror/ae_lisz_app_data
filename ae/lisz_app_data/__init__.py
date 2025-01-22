@@ -234,7 +234,7 @@ from ae.oaio_model import (  # type: ignore
 from ae.oaio_client import OaioClient, UserzAccessType                                          # type: ignore
 
 
-__version__ = '0.3.56'
+__version__ = '0.3.57'
 
 
 register_package_translations()
@@ -474,10 +474,10 @@ class EditorOaioMixin:
         old_userz_acc = self._set_userz_acc
         assert len(old_userz_acc) == len(new_userz_acc)
         for idx, usr_acc in enumerate(old_userz_acc):
-            user_id = usr_acc['username']
-            assert user_id == new_userz_acc[idx]['username']
+            usr_nam = usr_acc['username']
+            assert usr_nam == new_userz_acc[idx]['username']
             if (old_right := usr_acc['access_right']) != (new_right := new_userz_acc[idx]['access_right']):
-                changed.append((user_id, old_right, new_right))
+                changed.append((usr_nam, old_right, new_right))
 
         if changed:
             registered = old_userz_acc[0]['access_right'] == CREATE_ACCESS_RIGHT
@@ -575,7 +575,7 @@ class LiszDataMixin:
             return
 
         refs = {}
-        for path, _key, oaio_id in deep_search(self.root_node, lambda p, k, v: k == 'oid'):
+        for path, _key, oaio_id in deep_search(self.root_node, lambda p, k, v: k == 'oid'):     # pragma: no cover
             item = path[-1][0]
             assert item[_key] == oaio_id
             if oaio_id in refs:
@@ -586,22 +586,23 @@ class LiszDataMixin:
 
         self.unused_oaio_refs = set(self.oaio_client.client_objectz.keys()) - set(refs.keys())
 
+        self.vpo(f"      refreshed oaio refs; {self.oaio_refs=} {self.unused_oaio_refs=}")
+
     def _refresh_oaio_values(self):
-        for oaio_id, refs in self.oaio_refs.items():
+        for oaio_id, refs in self.oaio_refs.items():        # pragma: no cover
             assert oaio_id
             values = self.oaio_client.client_objectz[oaio_id].client_values
             for item in refs:
                 assert item['oid'] == oaio_id
                 assert NAME_VALUES_KEY in values and values[NAME_VALUES_KEY]
                 item['sel'] = values.get('sel', 0)
+        self.vpo(f"      updated oaio values; {self.oaio_refs=} from refreshed {self.oaio_client.client_objectz=}")
 
     def _sync_with_oaio_server(self, *_args):
         print(f" >>>> SYNC_WITH_OAIO_SERVER {'enabled' if self.oaio_client else 'disabled'}; {_args=}")
         if self.oaio_client and self.oaio_client.synchronize_with_server_if_online():
             self._refresh_oaio_refs()
-            print(f"      refreshed oaio refs; {self.oaio_refs=} {self.unused_oaio_refs=}")
             self._refresh_oaio_values()
-            print(f"      updated oaio values from refreshed client objectz; {self.oaio_client.client_objectz=}")
 
     # ******   helper methods   ***************************************************************************
 
@@ -668,7 +669,7 @@ class LiszDataMixin:
             item.pop('sel', None)
 
         if old_val is not value and self.oaio_client and (oaio_id := item.get('oid')):
-            self.oaio_client.update_object(oaio_id, {'sel': item.get('sel', 0)})
+            self.oaio_client.update_object(oaio_id, {'sel': item.get('sel', 0)})        # pragma: no cover
 
     def change_sub_node_sel(self, node: LiszNode, set_sel_to: bool):
         """ change the selection of all the sub-leaves of the passed node to the specified value.
@@ -770,7 +771,7 @@ class LiszDataMixin:
                 return get_f_string("nodes cannot be registered; change either to an item or unregister '{new_id}'")
 
             rights_changes = editor.userz_access_changes
-            for usr_nam, old_right, new_right in rights_changes:
+            for usr_nam, old_right, new_right in rights_changes:        # pragma: no cover
                 if new_right == CREATE_ACCESS_RIGHT:
                     assert not oaio_id and usr_nam == self.user_id and old_right == NO_ACCESS_RIGHT
                     oai_obj = self.oaio_client.register_object({NAME_VALUES_KEY: nid['id']})
@@ -793,7 +794,7 @@ class LiszDataMixin:
 
         # save changes in item
         if oaio_id:
-            nid['oid'] = oaio_id
+            nid['oid'] = oaio_id            # pragma: no cover
         else:
             nid.pop('oid', None)
         if add_item:                        # add new item
@@ -839,7 +840,7 @@ class LiszDataMixin:
             if write_file_text(pformat(node), file_path):
                 return ""
 
-            err_msg = f"export_node() error writing to file {file_path}"
+            err_msg = f"export_node() error writing to file {file_path}"        # pragma: no cover
 
         except (FileExistsError, FileNotFoundError, OSError, ValueError) as ex:
             err_msg = str(ex)
@@ -1046,7 +1047,7 @@ class LiszDataMixin:
                             or if the internet or the oaio server is not available.
         """
         node = []
-        if self.oaio_client:
+        if self.oaio_client:        # pragma: no cover
             for oaio_id, oai_obj in self.oaio_client.client_objectz.items():
                 node.append({'id': oai_obj.client_values[NAME_VALUES_KEY], 'oid': oaio_id})
 
@@ -1247,9 +1248,11 @@ class LiszDataMixin:
         # noinspection PyUnresolvedReferences
         super().on_app_build()
         if oaio_host := os.environ.get('OAIO_HOST_NAME'):
-            self.oaio_client = OaioClient(oaio_host,
-                                          {'username': os.environ['OAIO_USERNAME'],
-                                           'password': os.environ['OAIO_PASSWORD']})
+            username = os.environ['OAIO_USERNAME']
+            assert username == self.user_id, f"user name mismatch: env OAIO_USERNAME={username} != {self.user_id=}"
+
+            self.oaio_client = OaioClient(oaio_host, {'username': username, 'password': os.environ['OAIO_PASSWORD']})
+
             self._sync_with_oaio_server()
             self.call_method_repeatedly(self.get_variable('poll_interval', default_value=6.9),
                                         self._sync_with_oaio_server)
@@ -1348,7 +1351,7 @@ class LiszDataMixin:
         return True
 
     def on_key_press(self, modifiers: str, key_code: str) -> bool:
-        """  check key press event to be handled and processed as command/action.
+        """  check key press event to be handled and processed as command/action in the current list.
 
         :param modifiers:       modifier keys string.
         :param key_code:        key code string.
@@ -1356,16 +1359,20 @@ class LiszDataMixin:
         """
         self.vpo(f"LiszDataMixin.on_key_press {modifiers=} {key_code=}")
 
+        if self.popups_opened():    # pragma: no cover
+            self.vpo(f"      ignored key press because of opened popups {self.popups_opened()}")
+            return False
+
         if modifiers == 'Ctrl' and key_code in ('c', 'v', 'x'):
-            if self.call_method('on_clipboard_key_' + key_code):    # redirect to framework-specific implementation
-                return True
+            if self.call_method('on_clipboard_key_' + key_code):    # use framework-specific clipboard implementation
+                return True                                         # .. in main app, to copy/paste/cut list items/nodes
 
         elif key_code == 'r':
             self.refresh_all()
             return True
 
         flo_act = flow_action(self.flow_id)
-        if modifiers or flo_act not in ('', 'focus') or self.popups_opened():
+        if modifiers or flo_act not in ('', 'focus'):
             return False
 
         # handle hot key without a modifier and while in item list and no open popups, first current item flow changes
@@ -1519,18 +1526,22 @@ class LiszDataMixin:
         chg_usr_id = event_kwargs['user_id']
         chg_usr_idx = editor.userz_access_index(username=chg_usr_id)
         assert not chg_usr_id or chg_usr_idx != -1, f"user {chg_usr_id=} is not registered on the oaio server"
+
         log_usr_idx = editor.userz_access_index()
-        assert not self.user_id or log_usr_idx != -1, f"user {self.user_id=} is not registered on the oaio server"
+        assert log_usr_idx != -1, f"user {self.user_id=} is not registered on the oaio server"
 
         others_right = event_kwargs.get('others_right')
 
         if others_right:
             exp = ((NO_ACCESS_RIGHT, ) if registered else (DELETE_ACCESS_RIGHT, READ_ACCESS_RIGHT, UPDATE_ACCESS_RIGHT))
             assert others_right in exp, f"bad {others_right=}, expected one of {exp}"
+
             assert chg_usr_idx == log_usr_idx, f"{chg_usr_idx=} has to be {log_usr_idx=} if {others_right=} specified"
+
             exp_right = NO_ACCESS_RIGHT if registered else CREATE_ACCESS_RIGHT
             assert new_right == exp_right, f"bad {new_right=} (expected {exp_right}) to " + (
                 "revoke access" if registered else "register") + f" {others_right=} for all other users"
+
             log_right = usr_acc[log_usr_idx]['access_right']
             assert not registered or log_right in (CREATE_ACCESS_RIGHT, DELETE_ACCESS_RIGHT), \
                 f"authenticated user {self.user_id=} has insufficient rights {log_right}"
