@@ -144,16 +144,17 @@ diesen zu schließen.""",
 'tour_page#lisz_1empty':
     {'title_text': "listen in listen",
      'page_text': """\
-einkaufslisten, to-do-listen, wunsch-listen, uvw.,
-eine liste kann vielfältige anwendungen haben.
-diese app erlaubt das anlegen von listen aller art.
+einkaufslisten, to-do-listen, wunsch-listen,
+uvw., eine liste kann vielfältige
+anwendungen haben. diese app erlaubt das
+anlegen von listen aller art.
 
-werden mehrere listen benötigt legt man eine
-haupt-liste mit mehreren sub-listen an.
+werden mehrere listen benötigt legt man
+eine haupt-liste mit sub-listen an.
 
 einträge und sub-listen können verändert
-und verschoben werden. teile listen mit mehr
-als 15 einträgen in sub-listen auf.""", },
+und verschoben werden. teile listen mit
+mehr als 15 einträgen in sub-listen auf.""", },
 #----------------------------------
 'tour_page#lisz_2add_item':
     {'title_text': """\

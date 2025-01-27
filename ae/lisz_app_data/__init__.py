@@ -234,7 +234,7 @@ from ae.oaio_model import (  # type: ignore
 from ae.oaio_client import OaioClient, UserzAccessType                                          # type: ignore
 
 
-__version__ = '0.3.57'
+__version__ = '0.3.58'
 
 
 register_package_translations()
@@ -586,7 +586,7 @@ class LiszDataMixin:
 
         self.unused_oaio_refs = set(self.oaio_client.client_objectz.keys()) - set(refs.keys())
 
-        self.vpo(f"      refreshed oaio refs; {self.oaio_refs=} {self.unused_oaio_refs=}")
+        self.vpo(f"      {len(self.oaio_refs)} oaio refs refreshed; {self.oaio_refs=} {self.unused_oaio_refs=}")
 
     def _refresh_oaio_values(self):
         for oaio_id, refs in self.oaio_refs.items():        # pragma: no cover
@@ -596,7 +596,7 @@ class LiszDataMixin:
                 assert item['oid'] == oaio_id
                 assert NAME_VALUES_KEY in values and values[NAME_VALUES_KEY]
                 item['sel'] = values.get('sel', 0)
-        self.vpo(f"      updated oaio values; {self.oaio_refs=} from refreshed {self.oaio_client.client_objectz=}")
+        self.vpo(f"      {len(self.oaio_refs)} oaio refs updated; {self.oaio_refs=} {self.oaio_client.client_objectz=}")
 
     def _sync_with_oaio_server(self, *_args):
         print(f" >>>> SYNC_WITH_OAIO_SERVER {'enabled' if self.oaio_client else 'disabled'}; {_args=}")
@@ -1360,8 +1360,9 @@ class LiszDataMixin:
         self.vpo(f"LiszDataMixin.on_key_press {modifiers=} {key_code=}")
 
         if self.popups_opened():    # pragma: no cover
-            self.vpo(f"      ignored key press because of opened popups {self.popups_opened()}")
-            return False
+            self.vpo(f"      forwarding key press; opened popups {self.popups_opened()}")  # forward e.g. to close popup
+            # noinspection PyUnresolvedReferences
+            return super().on_key_press(modifiers, key_code)    # type: ignore
 
         if modifiers == 'Ctrl' and key_code in ('c', 'v', 'x'):
             if self.call_method('on_clipboard_key_' + key_code):    # use framework-specific clipboard implementation
@@ -1373,7 +1374,8 @@ class LiszDataMixin:
 
         flo_act = flow_action(self.flow_id)
         if modifiers or flo_act not in ('', 'focus'):
-            return False
+            # noinspection PyUnresolvedReferences
+            return super().on_key_press(modifiers, key_code)    # type: ignore
 
         # handle hot key without a modifier and while in item list and no open popups, first current item flow changes
         focused_id = flo_act == 'focus' and flow_key(self.flow_id)
@@ -1411,7 +1413,8 @@ class LiszDataMixin:
             self.change_flow(id_of_flow('confirm', 'item_deletion', focused_id))
 
         else:
-            return False    # pressed key not processable in the current flow/app-state
+            # noinspection PyUnresolvedReferences
+            return super().on_key_press(modifiers, key_code)    # type: ignore
 
         return True         # key press processed
 
