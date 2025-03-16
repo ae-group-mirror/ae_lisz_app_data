@@ -234,7 +234,7 @@ from ae.oaio_model import (  # type: ignore
 from ae.oaio_client import OaioClient, UserzAccessType                                          # type: ignore
 
 
-__version__ = '0.3.58'
+__version__ = '0.3.59'
 
 
 register_package_translations()
@@ -633,7 +633,7 @@ class LiszDataMixin:
                 err_msg = ("(ignorable) " + err_msg) if self.debug_level else ""
                 sub_err = self.add_items(nid['node'], node_to_add_to=node_to_add_to[item_idx]['node'])
                 if sub_err:                                     # add (ignorable?) errors from sub-node adds
-                    err_msg += "\n" + sub_err
+                    err_msg += "\n" + sub_err                   # pragma: no cover
 
         return err_msg
 
@@ -663,6 +663,7 @@ class LiszDataMixin:
         :param value:           the new selected state to be applied to the item.
         """
         old_val = item_sel_filter(item)
+
         if value:
             item['sel'] = 1.0
         else:
@@ -1254,7 +1255,7 @@ class LiszDataMixin:
             self.oaio_client = OaioClient(oaio_host, {'username': username, 'password': os.environ['OAIO_PASSWORD']})
 
             self._sync_with_oaio_server()
-            self.call_method_repeatedly(self.get_variable('poll_interval', default_value=6.9),
+            self.call_method_repeatedly(float(self.get_variable('poll_interval', default_value="6.9")),
                                         self._sync_with_oaio_server)
 
     def on_app_state_root_node_save(self, root_node: LiszNode) -> LiszNode:
