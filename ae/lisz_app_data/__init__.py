@@ -234,7 +234,7 @@ from ae.oaio_model import (  # type: ignore
 from ae.oaio_client import OaioClient, UserzAccessType                                          # type: ignore
 
 
-__version__ = '0.3.59'
+__version__ = '0.3.60'
 
 
 register_package_translations()
@@ -763,7 +763,7 @@ class LiszDataMixin:
                 msg = self.flow_path_text(self.flow_path, display_root=True)
                 return get_f_string("item id '{new_id}' exists already") + (" (" + msg + ")" if msg else "")
 
-        nid = dict(id=new_id) if add_item else parent_node[old_item_index]
+        nid = {'id': new_id} if add_item else parent_node[old_item_index]
         oaio_id = oaio_id or nid.get('oid')
 
         # pass user access changes of registered item to server
@@ -1169,7 +1169,7 @@ class LiszDataMixin:
         if index != -1:
             return searched_node[index]
 
-        return dict(id=item_id)     # new dict for new item to add
+        return {'id': item_id}              # return new dict for new item to add
 
     def load_app_states(self):
         """ overriding :meth:`ae.gui_app.MainAppBase.load_app_states` to populate or actualize self.oaio_refs """
@@ -1255,7 +1255,7 @@ class LiszDataMixin:
             self.oaio_client = OaioClient(oaio_host, {'username': username, 'password': os.environ['OAIO_PASSWORD']})
 
             self._sync_with_oaio_server()
-            self.call_method_repeatedly(float(self.get_variable('poll_interval', default_value="6.9")),
+            self.call_method_repeatedly(float(self.get_variable('oaio_sync_interval', default_value="36.9")),
                                         self._sync_with_oaio_server)
 
     def on_app_state_root_node_save(self, root_node: LiszNode) -> LiszNode:
@@ -1452,7 +1452,7 @@ class LiszDataMixin:
 
         if not what:
             extract_filter = None
-            delete_filter = lambda item: True   # noqa: E731
+            delete_filter = lambda item: True   # noqa: E731 # pylint: disable=unnecessary-lambda-assignment
         elif what[0] == 'sel':
             extract_filter = item_unsel_filter
             delete_filter = item_sel_filter
@@ -1524,8 +1524,8 @@ class LiszDataMixin:
         usr_acc = editor.userz_access_rights
 
         new_right = event_kwargs['new_right']
-        assert ((new_right != CREATE_ACCESS_RIGHT) if registered else (new_right != NO_ACCESS_RIGHT)) and \
-            new_right in list(ACCESS_RIGHTS) + [NO_ACCESS_RIGHT], f"bad {new_right=}"
+        assert (new_right != (CREATE_ACCESS_RIGHT if registered else NO_ACCESS_RIGHT)
+                and new_right in list(ACCESS_RIGHTS) + [NO_ACCESS_RIGHT]), f"invalid {new_right=}; {registered=}"
 
         chg_usr_id = event_kwargs['user_id']
         chg_usr_idx = editor.userz_access_index(username=chg_usr_id)
@@ -1550,8 +1550,8 @@ class LiszDataMixin:
             assert not registered or log_right in (CREATE_ACCESS_RIGHT, DELETE_ACCESS_RIGHT), \
                 f"authenticated user {self.user_id=} has insufficient rights {log_right}"
 
-            for usr_idx in range(len(usr_acc)):
-                usr_acc[usr_idx]['access_right'] = others_right
+            for usr_dict in usr_acc:
+                usr_dict['access_right'] = others_right
 
         elif chg_usr_idx != log_usr_idx:
             assert new_right != CREATE_ACCESS_RIGHT, f"bad {new_right=} to register if {chg_usr_idx=} != {log_usr_idx=}"
