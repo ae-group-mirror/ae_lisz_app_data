@@ -313,11 +313,15 @@ die obersten haupt-liste wird als
 "no extract options available for this item/node": "für diesen eintrag sind keine extrakt optionen verfügbar",
 "node count": "sub-listen",
 "node '{node_id}' with ": "sub-liste '{node_id}' mit ",
+"register and grant read access to all users": "registriere und erteile allen lesezugriff",
+"register item for you only": "registriere eintrag nur für dich",
+"registered/shared by {usr}": "registriert und geteilt von {usr}",
 "select": "auswählen",
 "selected leaf count": "ausgewählte einträge",
 "share all {count} items": "teile alle {count} einträge",
 "share {count} {'' if sel_status else 'un'}selected node items":
     "{count} {'aus' if sel_status else 'ab'}gewählte einträge teilen",
 "text block '{text}' is not a valid importable item": "Textblock-inhalt '{text}' ist kein gültiger Eintrag",
+"unregister and revoke access from all users": "entferne eintrags-registrierung und -zugriff",
 "unselected leaf count": "abgewählte einträge",
 }
