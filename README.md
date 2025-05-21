@@ -1,16 +1,16 @@
 <!-- THIS FILE IS EXCLUSIVELY MAINTAINED by the project ae.ae V0.3.95 -->
 <!-- THIS FILE IS EXCLUSIVELY MAINTAINED by the project aedev.tpl_namespace_root V0.3.14 -->
-# lisz_app_data 0.3.61
+# lisz_app_data 0.3.62
 
 [![GitLab develop](https://img.shields.io/gitlab/pipeline/ae-group/ae_lisz_app_data/develop?logo=python)](
     https://gitlab.com/ae-group/ae_lisz_app_data)
 [![LatestPyPIrelease](
-    https://img.shields.io/gitlab/pipeline/ae-group/ae_lisz_app_data/release0.3.60?logo=python)](
-    https://gitlab.com/ae-group/ae_lisz_app_data/-/tree/release0.3.60)
+    https://img.shields.io/gitlab/pipeline/ae-group/ae_lisz_app_data/release0.3.61?logo=python)](
+    https://gitlab.com/ae-group/ae_lisz_app_data/-/tree/release0.3.61)
 [![PyPIVersions](https://img.shields.io/pypi/v/ae_lisz_app_data)](
     https://pypi.org/project/ae-lisz-app-data/#history)
 
->ae_lisz_app_data package 0.3.61.
+>ae_lisz_app_data package 0.3.62.
 
 [![Coverage](https://ae-group.gitlab.io/ae_lisz_app_data/coverage.svg)](
     https://ae-group.gitlab.io/ae_lisz_app_data/coverage/index.html)
