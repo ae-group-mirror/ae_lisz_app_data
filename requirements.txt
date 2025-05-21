@@ -6,4 +6,4 @@ ae_paths
 ae_i18n
 ae_oaio_client
 ae_core
-ae_gui_app
+ae_gui

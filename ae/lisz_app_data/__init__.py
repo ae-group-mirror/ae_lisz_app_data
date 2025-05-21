@@ -9,7 +9,7 @@ demonstrating the usage of the GUI framework packages provided by the `ae namesp
 usage demonstration of ae namespace portions
 --------------------------------------------
 
-the usage of the following ae namespace portions get demonstrated by this application:
+the usage of the following ae namespace portions gets demonstrated by this application:
 
 * :mod:`ae.base`: basic constants and helper functions
 * :mod:`ae.files`: file collection, grouping and caching
@@ -22,8 +22,8 @@ the usage of the following ae namespace portions get demonstrated by this applic
 * :mod:`ae.literal`: literal type detection and evaluation
 * :mod:`ae.console`: console application environment
 * :mod:`ae.parse_date`: parse date strings more flexible and less strict
-* :mod:`ae.gui_app`: base class for python applications with a graphical user interface
-* :mod:`ae.gui_help`: main app base class with context help for flow and app state changes
+* :mod:`ae.gui`: abstract base class for python applications with a graphical user interface
+  with context help, app tours, app flow and app state changes
 
 
 .. hint::
@@ -36,9 +36,9 @@ features of the lisz demo app
 
 * internationalization of texts, user messages, help texts, button/label texts (:mod:`ae.i18n`)
 * easy mapping of files in complex folder structures (:mod:`ae.files`, :mod:`ae.paths`)
-* providing help screens (:mod:`ae.gui_help`, :mod:`ae.kivy.widgets`)
+* providing help layouts (:mod:`ae.gui.tours`, :mod:`ae.kivy.widgets`)
 * colors changeable by user (:mod:`ae.kivy_user_prefs`, :mod:`ae.enaml_app`)
-* font and button sizes are changeable by user (:mod:`ae.gui_app`)
+* font and button sizes are changeable by user (:mod:`ae.gui.utils`)
 * dark and light theme switchable by user
 * sound output support with sound volume configurable by user
 * recursive item data tree manipulation: add, edit and delete item
@@ -53,10 +53,10 @@ features of the lisz demo app
 lisz application data model
 ---------------------------
 
-fhe lisz demo app is managing a recursive item tree - a list of lists - that can be used e.g. as to-do or shopping list.
+the lisz demo app is managing a recursive item tree - a list of lists - that can be used e.g., as a to-do/shopping list.
 
 to keep this demo app simple, the data managed by the lisz application is a minimalistic tree structure that gets stored
-as an :ref:`application status`, without the need of any database. the root node and with that the whole recursive data
+as a :ref:`application status`, without the need of any database. the root node and with that the whole recursive data
 structure gets stored in the app state variable `root_node`.
 
 the root of the tree structure is a list of the type `LiszNode` containing list items of type `LiszItem`. a `LiszItem`
@@ -82,7 +82,8 @@ the following graph is showing an example data tree:
         rec3:CBA -> "Leaf Item CBA"
     }
 
-the above example tree structure is containing the root node items `A` (which is a leaf) and `C` (which is a sub-node).
+in the above example tree structure is containing the root node items `A` (which is a leaf)
+and `C` (which is a sub-node).
 
 the node `C` consists of the items `CA` and `CB` where `CA` is a leaf and `CB` is a node.
 
@@ -92,8 +93,8 @@ the first item of the node `CB` is another sub-node with the leaf item `CBA`.
 GUI framework demo implementations
 ==================================
 
-the plan is to integrate the following GUI frameworks on top of the :class:`abstract base class <~.gui_app.MainAppBase>`
-(implemented in the :mod:`ae.gui_app` portion of the `ae namespace <https://ae.readthedocs.io>`__):
+integration of the following GUI frameworks on top of the :class:`abstract base class <~ae.gui.app.MainAppBase>`
+(implemented in the :mod:`ae.gui` portion of the `ae namespace <https://ae.readthedocs.io>`__):
 
 * :mod:`Kivy <ae.kivy>` based on the `Kivy framework <https://kivy.org>`__:
   `kivy lisz demo app <https://gitlab.com/ae-group/kivy_lisz>`__
@@ -108,7 +109,7 @@ the plan is to integrate the following GUI frameworks on top of the :class:`abst
 * :mod:`AppJar <ae.appjar_app>`
 
 the main app base mixin class :class:`LiszDataMixin` provided by this module is used to manage the common data
-structures, functions and methods for the various demo applications variants based on :mod:`ae.gui_app` and the related
+structures, functions and methods for the various demo applications variants based on :mod:`ae.gui` and the related
 GUI framework implementation portions (like e.g. :mod:`ae.kivy.apps` and :mod:`ae.enaml_app`) of the ae namespace.
 
 
@@ -136,10 +137,10 @@ the `kivy lisz app <https://gitlab.com/ae-group/kivy_lisz>`__ is based on the `K
            fruits sub-list
 
       - .. figure:: ../img/kivy_lisz_fruits_light.png
-           :alt: fruits sub-list of a light themed kivy lisz app
+           :alt: fruits sub-list of a light-themed kivy lisz app
            :scale: 30 %
 
-           using light theme
+           using a light theme
 
     * - .. figure:: ../img/kivy_lisz_user_prefs.png
            :alt: user preferences dropdown
@@ -183,26 +184,26 @@ the `enaml lisz demo app <https://gitlab.com/ae-group/enaml_lisz>`__ is based on
            enaml/qt lisz app
 
       - .. figure:: ../img/enaml_lisz_light_landscape.png
-           :alt: fruits sub-list of a light themed enaml lisz app in landscape
+           :alt: fruits sub-list of a light-themed enaml lisz app in landscape
            :scale: 66 %
 
-           light themed in landscape
+           light-themed in landscape
 
 
 automatic update of widget attributes
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-dependencies have to be executed/read_from, so e.g. the icon attribute will not be updated if app.app_state_light_theme
+dependencies have to be executed/read_from, so e.g., the icon attribute will not be updated if app.app_state_light_theme
 gets changed::
 
     icon << main_app.cached_icon('font_size') or app.app_state_light_theme
 
-in contrary the icon will be updated by the following two statements::
+on the contrary, the icon will be updated by the following two statements::
 
     icon << main_app.cached_icon('font_size') if app.app_state_light_theme else main_app.cached_icon('font_size')
     icon << app.app_state_light_theme == None or main_app.cached_icon('font_size')
 
-KeyEvent implementation based on this SO answer posted by the enamlx author frmdstryr/Jairus Martin:
+the KeyEvent implementation is based on this SO answer posted by the enamlx author frmdstryr/Jairus Martin:
 https://stackoverflow.com/questions/20380940/how-to-get-key-events-when-using-enaml. alternative and more complete
 implementation can be found in the enamlx package (https://github.com/frmdstryr/enamlx).
 
@@ -218,7 +219,7 @@ import os
 import pathlib
 from copy import deepcopy
 from pprint import pformat
-from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+from typing import Any, Callable, Optional, Union
 
 from ae.base import norm_line_sep, norm_name                                                    # type: ignore
 from ae.deep import deep_search                                                                 # type: ignore
@@ -226,7 +227,8 @@ from ae.files import read_file_text, write_file_text                            
 from ae.i18n import get_f_string, get_text, register_package_translations  # type: ignore
 from ae.paths import Collector                                                                  # type: ignore
 from ae.core import DEBUG_LEVEL_VERBOSE                                                         # type: ignore
-from ae.gui_app import id_of_flow, flow_action, flow_key, flow_path_strip, replace_flow_action  # type: ignore
+from ae.gui.utils import (                                                                      # type: ignore
+    id_of_flow, flow_action, flow_key, flow_path_strip, replace_flow_action)
 from ae.oaio_model import (  # type: ignore
     ACCESS_RIGHTS, CREATE_ACCESS_RIGHT, DELETE_ACCESS_RIGHT, NAME_VALUES_KEY, NO_ACCESS_RIGHT, READ_ACCESS_RIGHT,
     UPDATE_ACCESS_RIGHT,
@@ -234,28 +236,28 @@ from ae.oaio_model import (  # type: ignore
 from ae.oaio_client import OaioClient, UserzAccessType                                          # type: ignore
 
 
-__version__ = '0.3.61'
+__version__ = '0.3.62'
 
 
 register_package_translations()
 
 
-FLOW_PATH_ROOT_ID = '^^^^'  #: pseudo item id needed for flow path jumper and for drop onto leave item button
+FLOW_PATH_ROOT_ID = '^^^^'  #: pseudo item id needed for flow path jumper and for drop onto the leave item button
 FLOW_PATH_TEXT_SEP = " > "  #: flow path separator for :meth:`~LiszDataMixin.flow_path_text`
 
-FOCUS_FLOW_PREFIX = "=="    #: prefix shown in front of flow key of focused item
+FOCUS_FLOW_PREFIX = "="     #: flow key prefix shown for any focused item
 
-INVALID_ITEM_ID_PREFIX_CHARS = '[' + '{'  #: invalid initial chars in item id (to detect id | literal in flow key)
-# currently only the '[' char is used (to put the node list data as literal in a flow key - see
+INVALID_ITEM_ID_PREFIX_CHARS = '[' + '{'  #: invalid initial chars in item id (to detect id | literal in a flow key)
+# currently only the '[' char is used (to put the node list data as literal in a flow key - see :func:`check_item_id`)
 
 NODE_FILE_PREFIX = 'node_'                      #: file name prefix for node imports/exports
 NODE_FILE_EXT = '.txt'                          #: file extension for node imports/exports
 
-IMPORT_NODE_MAX_FILE_LEN = 8192                 #: maximum file length of importable node file
+IMPORT_NODE_MAX_FILE_LEN = 8192                 #: maximum file length of an importable node file
 IMPORT_NODE_MAX_ITEMS = 12                      #: maximum number of items to import or paste from clipboard
 
-LiszItem = Dict[str, Any]                       #: node item data (nid) type
-LiszNode = List[LiszItem]                       #: node/list type
+LiszItem = dict[str, Any]                       #: node item data (nid) type
+LiszNode = list[LiszItem]                       #: node/list type
 
 UserAccessRightsChangesType = list[tuple[OaioUserIdType, OaioAccessRightType, OaioAccessRightType]]
 """ oaio user access rights changes type. """
@@ -294,7 +296,7 @@ def correct_item_id(item_id: str) -> str:
     return item_id.lstrip(INVALID_ITEM_ID_PREFIX_CHARS)
 
 
-def flow_path_items_from_text(text: str) -> Tuple[str, str, LiszNode]:
+def flow_path_items_from_text(text: str) -> tuple[str, str, LiszNode]:
     """ parse and interpret text block for (optional) flow path text and node data (in pprint.pformat/repr format).
 
     :param text:                text block to be parsed. the text block can optionally be prefixed with an extra
@@ -304,10 +306,10 @@ def flow_path_items_from_text(text: str) -> Tuple[str, str, LiszNode]:
                                 the (rest of the) text block represents the node/item data in one of the
                                 following formats:
 
-                                * single text line (interpreted as single leaf item).
+                                * single text line (interpreted as a single leaf item).
                                 * multiple text lines (interpreted as multiple leaf items).
-                                * dict repr string, starting with curly bracket character.
-                                * list repr string, starting with square bracket character.
+                                * dict repr string, starting with a curly bracket character.
+                                * list repr string, starting with a square bracket character.
 
     :return:                    tuple of
                                 error message (empty string if no error occurred),
@@ -348,9 +350,9 @@ def flow_path_items_from_text(text: str) -> Tuple[str, str, LiszNode]:
 
 
 def item_import_button_text(item: LiszItem, source: str) -> str:
-    """ return the translated button text/caption for to quick import an item/node from clipboard/file/oaio source.
+    """ return the translated button text/caption for to quickly import an item/node from a clipboard/file/oaio source.
 
-    :param item:                item, items or node to import or dict with an error message in the _err_ key..
+    :param item:                item, items or node to import or dict with an error message in the '_err_' key.
     :param source:              source text (untranslated)
     :return:                    button text/caption string.
     """
@@ -375,8 +377,8 @@ def item_sel_filter(item: LiszItem) -> bool:
     """ callable to filter selected LiszItems.
 
     :param item:                item data structure to check.
-    :return:                    True if item is a selected leaf or if item is a node with only selected sub-leaves,
-                                else False.
+    :return:                    boolean True if the item is a selected leaf or if the item is a node
+                                with only selected sub-leaves, else False.
     """
     if 'node' in item:
         for sub_item in item['node']:
@@ -390,8 +392,8 @@ def item_unsel_filter(item: LiszItem) -> bool:
     """ callable to filter unselected LiszItems.
 
     :param item:                item data structure to check.
-    :return:                    True if item is an unselected leaf or if item is a node with only unselected leaves,
-                                else False.
+    :return:                    the value `True` if the item is an unselected leaf or if the item is a node with
+                                only unselected leaves, else `False`.
     """
     if 'node' in item:
         for sub_item in item['node']:
@@ -401,16 +403,47 @@ def item_unsel_filter(item: LiszItem) -> bool:
     return item.get('sel', 0) == 0
 
 
+def node_sel_factor(node: LiszNode) -> float:
+    """ determine the selection factor of the specified node from the selected children/leaf items.
+
+    :param node:                item node to determine the selection factor of its children.
+    :return:                    selection factor between 0.0 and 1.0.
+    """
+    sel, tot = selectable_and_total_sub_items(node)
+    return sel / (tot or 1.0)
+
+
+def selectable_and_total_sub_items(node: LiszNode, selected: int = 0, total: int = 0) -> tuple[int, int]:
+    """ determine the number of selectable and total leaf items, of the node argument and their sub-nodes.
+
+    :param node:                starting node.
+    :param selected:            initial number of selected items.
+    :param total:               initial total number of leaves.
+    :return:                    tuple of selectable and total leaf items.
+                                dividing [0] by [1] results in a value between 0.0 and 1.0 reflecting the relation
+                                between selected and unselected leaves.
+    """
+    for item in node:
+        if 'node' in item:
+            selected, total = selectable_and_total_sub_items(item['node'], selected, total)
+        else:
+            if item.get('sel'):
+                selected += 1
+            total += 1
+
+    return selected, total
+
+
 class EditorOaioMixin:
     """ item editor mixin bundling the user access to an oaio item. """
     oaio_id: OaioIdType                                 #: edited oaio id of the item or empty string if not registered
     _set_oaio_id: OaioIdType                            #: initial value of the oaio id when editor get initialized
     _userz_acc: UserzAccessType                         #: edited user access rights
-    _set_userz_acc: UserzAccessType                     #: initial access rights value when editor get initialized
+    _set_userz_acc: UserzAccessType                     #: initial access rights value when the editor gets initialized
 
     # attributes provided and initialized by the GUI-specific ItemEditor instance
-    main_app: 'LiszDataMixin'                           #: reference to main app instance, set by Editor from main app
-    item_data: LiszItem                                 #: reference to the item data to edit, set by main app Editor
+    main_app: 'LiszDataMixin'                           #: reference to the main app instance, set by the item editor
+    item_data: LiszItem                                 #: reference to the item data to edit, set by the item editor
 
     # ******   public init method   ******
 
@@ -423,7 +456,7 @@ class EditorOaioMixin:
 
     @property
     def oaio_is_registered(self) -> bool:
-        """ determine if the current oaio is or will be registered when editor gets closed. """
+        """ determine if the current oaio is or will be registered when the editor gets closed. """
         for usr_acc in self.userz_access_rights:
             if usr_acc['access_right'] == CREATE_ACCESS_RIGHT:
                 return True
@@ -449,7 +482,7 @@ class EditorOaioMixin:
         if not usr_acc:
             return False
 
-        usr_idx = self.userz_access_index()     # idx can be != 0 if user just newly registered in editor
+        usr_idx = self.userz_access_index()     # idx can be != 0 if user just newly registered in the editor
         if usr_idx == -1:
             return False
 
@@ -460,7 +493,7 @@ class EditorOaioMixin:
         """ determine changes of userz access rights.
 
         :return:                    list of tuples with the username, the old and the new access right, in the order
-                                    they have to be changed/sent-to-server; e.g. to unregister an oaio the subscribers
+                                    they have to be changed/sent-to-server; e.g., to unregister an oaio the subscribers
                                     before the creator (in reversed by the access right). returns an empty list
                                     on any error or if the client or the oaio server is not online.
         :raise AssertionError:      if internal data structures got corrupted (user-count or -index discrepancies
@@ -493,7 +526,7 @@ class EditorOaioMixin:
         """ determine the userz and their access rights for the item specified via self.item_id/.oaio_id.
 
         :return:                list of dicts with 'username' and 'access_right' keys or an empty list
-                                if client/server is offline or if an error occurred.
+                                if the client/server is offline or if an error occurred.
         """
         if not self.main_app.oaio_client:
             return []
@@ -516,13 +549,13 @@ class EditorOaioMixin:
     def userz_access_index(self, username: OaioUserIdType = '') -> int:
         """ determine the index of a user within the userz access list.
 
-        :param username:            username to search for, defaults to current user if not specified.
+        :param username:            username to search for, defaults to the current user if not specified.
         :return:                    index of the current/specified user in the userz access rights list
-                                    or -1 if user does not exist in the userz access list.
+                                    or -1 if the user does not exist in the userz access list.
         """
         username = username or self.main_app.user_id
 
-        # found = deep_search(userz_acc, lambda p, k, v: v['username'] == username, leaf_types=(dict, ))
+        # found = deep_search(userz_acc, lambda p, k, v: v['username'] == username, leaf_types=(dict,))
         # return found and found[0][1] or -1
         for usr_idx, usr_acc in enumerate(self.userz_access_rights):
             if usr_acc['username'] == username:
@@ -534,7 +567,7 @@ class LiszDataMixin:
     """ lisz data model - independent from used GUI framework. """
     root_node: LiszNode = []                            #: root node of lisz data structure
     current_node_items: LiszNode                        #: currently displayed/selected node
-    filtered_indexes: List[int]                         #: indexes of the filtered/displayed items in the current node
+    filtered_indexes: list[int]                         #: indexes of the filtered/displayed items in the current node
 
     oaio_client: Optional[OaioClient] = None            #: optional oaio server client (if OAIO_HOST_NAME is set)
     oaio_refs: dict[str, list[LiszItem]] = {}           #: shared oaios: key=oaio id, val=item refs in root_node tree
@@ -543,15 +576,17 @@ class LiszDataMixin:
     filter_selected: bool = False                       #: True to hide/filter-out selected node items
     filter_unselected: bool = False                     #: True to hide/filter-out unselected node items
 
-    # mixin shadow attributes - implemented by :class:`~ae.console.ConsoleApp` or :class:`~ae.gui_app.MainAppBase`  ***
+    # mixin shadow attributes - implemented by :class:`~ae.console.ConsoleApp` or :class:`~ae.gui.app.MainAppBase`
     debug_level: int                                    #: current :attr:`~AppBase.debug_level`
-    flow_id: str                                        #: :attr:`current flow id <ae.gui_app.MainAppBase.flow_id>`
-    flow_path: List[str]                                #: :attr:`current flow path <ae.gui_app.MainAppBase.flow_path>`
+    flow_id: str                                        #: :attr:`current flow id <ae.gui.app.MainAppBase.flow_id>`
+    flow_path: list[str]                                #: :attr:`current flow path <ae.gui.app.MainAppBase.flow_path>`
+    help_layout: Optional[Any]                          #: help text container widget in active help mode else None
+    tour_layout: Optional[Any]                          #: tour layout/overlay widget in active tour mode else None
     user_id: str                                        #: :attr:`~ae.console.AppBase.user_id` from :mod:`ae.console`
 
     _refreshing_data: bool = False                      #: DEBUG True while running :meth:`~.refresh_all` method
 
-    # ******   abstract methods that are implemented by :mod:`ae.gui_app`, :mod:`ae.console` or :mod:`ae.core`   ******
+    # abstract methods that are implemented by :mod:`ae.gui`, :mod:`ae.console` or :mod:`ae.core`
 
     call_method: Callable
     call_method_delayed: Callable
@@ -589,29 +624,37 @@ class LiszDataMixin:
         self.vpo(f"      {len(self.oaio_refs)} oaio refs refreshed; {self.oaio_refs=} {self.unused_oaio_refs=}")
 
     def _refresh_oaio_values(self):
+        updated = []
+
         for oaio_id, refs in self.oaio_refs.items():        # pragma: no cover
             assert oaio_id
             values = self.oaio_client.client_objectz[oaio_id].client_values
             for item in refs:
-                assert item['oid'] == oaio_id
-                assert NAME_VALUES_KEY in values and values[NAME_VALUES_KEY]
-                item['sel'] = values.get('sel', 0)
-        self.vpo(f"      {len(self.oaio_refs)} oaio refs updated; {self.oaio_refs=} {self.oaio_client.client_objectz=}")
+                new_val = values.get('sel', 0)
+                if item.get('sel', 0) != new_val:
+                    item['sel'] = new_val
+                    updated.append(item)
+
+        if updated:                         # pragma: no cover
+            self.vpo(f"      {len(updated)} oaios {updated=} from {self.oaio_client.client_objectz=}")
+            self.refresh_node_widgets()
 
     def _sync_with_oaio_server(self, *_args):
         print(f" >>>> SYNC_WITH_OAIO_SERVER {'enabled' if self.oaio_client else 'disabled'}; {_args=}")
-        if self.oaio_client and self.oaio_client.synchronize_with_server_if_online():
+        if self.help_layout or self.tour_layout:    # pragma: no cover
+            print(f"      skipped because of active {self.help_layout=} {self.tour_layout=}")
+        elif self.oaio_client and self.oaio_client.synchronize_with_server_if_online():
             self._refresh_oaio_refs()
             self._refresh_oaio_values()
 
     # ******   helper methods   ***************************************************************************
 
     def add_item(self, nid: LiszItem, node_to_add_to: Optional[LiszNode] = None, new_item_index: int = 0) -> str:
-        """ add item (leaf or node) to currently displayed node.
+        """ add an item (leaf or node) to the currently displayed node.
 
         :param nid:             LiszItem to add (has to have a non-empty item id).
         :param node_to_add_to:  node where the passed item will be added to (def=current node).
-        :param new_item_index:  index where the new item will be inserted (default=0, ignored if item already exists).
+        :param new_item_index:  index where the new item will be inserted (default=0, ignored if it already exists).
         :return:                error message if any error happened, else empty string.
         """
         if node_to_add_to is None:
@@ -622,10 +665,10 @@ class LiszDataMixin:
         err_msg = self.edit_validate(-1, item_id, want_node=want_node,
                                      parent_node=node_to_add_to, new_item_index=new_item_index)
         if not err_msg:
-            # overwrite inserted nid because edit_validate(used to ensure proper id and no dup) creates new nid
+            # overwrite inserted nid because edit_validate(used to ensure proper id and no dup) creates a new nid
             node_to_add_to[new_item_index] = nid
 
-        elif want_node:             # then first check if error is dup error and fixable
+        elif want_node:             # then first check if the error is a duplicate error and fixable
             item_idx = self.find_item_index(item_id, searched_node=node_to_add_to)
             if item_idx >= 0:                                   # found the blocking/duplicate item id
                 if 'node' not in node_to_add_to[item_idx]:
@@ -638,7 +681,7 @@ class LiszDataMixin:
         return err_msg
 
     def add_items(self, items: LiszNode, node_to_add_to: Optional[LiszNode] = None) -> str:
-        """ add item to currently displayed node.
+        """ add item to the currently displayed node.
 
         :param items:           LiszNode list to add (each item has to have a non-empty item id).
         :param node_to_add_to:  node where the passed item will be added to (def=current node).
@@ -657,10 +700,10 @@ class LiszDataMixin:
         return "\n".join(errors)
 
     def change_item_sel(self, item: LiszItem, value: bool):
-        """ changes the selected state of a given item to the provided value, and sync it if it is a registered oaio.
+        """ changes the selected state of a given item to the provided value and sync it if it is a registered oaio.
 
         :param item:            lisz node item whose selected state will be updated.
-        :param value:           the new selected state to be applied to the item.
+        :param value:           the newly selected state to be applied to the item.
         """
         old_val = item_sel_filter(item)
 
@@ -673,10 +716,10 @@ class LiszDataMixin:
             self.oaio_client.update_object(oaio_id, {'sel': item.get('sel', 0)})        # pragma: no cover
 
     def change_sub_node_sel(self, node: LiszNode, set_sel_to: bool):
-        """ change the selection of all the sub-leaves of the passed node to the specified value.
+        """ change the selection of the passed node's sub-leaves to the specified value.
 
-        :param node:            node of which to change the selection of the sub-item leaves.
-        :param set_sel_to:      True will only toggle the unselected sub-item leaves, False only the selected ones.
+        :param node:            node of which to change the selection of the subitem leaves.
+        :param set_sel_to:      pass True to only toggle the unselected subitem leaves, False to only the selected ones.
         """
         for item in node:
             self.change_item_sel(item, False)                       # item.pop('sel', None) #first remove sel left-overs
@@ -706,7 +749,7 @@ class LiszDataMixin:
 
         :param item_ids:        tuple of item ids to identify the items/sub-nodes to be deleted.
         :param parent_node:     node from where the item has to be removed from (default=current node).
-        :param node_only:       True if only delete the sub-node of the identified item, False to delete the item.
+        :param node_only:       pass True if only delete the sub-node of the identified item, False to delete the item.
         """
         if parent_node is None:
             parent_node = self.current_node_items
@@ -730,15 +773,15 @@ class LiszDataMixin:
 
         :param old_item_index:  index in the current node of the edited item or -1 if a new item (to be added).
         :param new_id:          new/edited id string. passing an empty string for an existing item will delete it.
-        :param want_node:       True if the new/edited item will have a sub-node, False if not.
-        :param parent_node:     node where the edited/added item as to be updated/inserted (default=current list).
-        :param new_item_index:  index where the new item have to be inserted (default=0, ignored in edit item mode).
+        :param want_node:       pass True if the new/edited item wants to have a sub-node, False if not.
+        :param parent_node:     node where the edited/added item has to be updated/inserted (default=current list).
+        :param new_item_index:  index where the new item has to be inserted (default=0, ignored in edit item mode).
         :param editor:          ItemEditor popup instance (if called from it) with its old/new user access rights.
         :param oaio_id:         new oaio id for import called from on_node_import()/import_items(); default: None.
-        :return:                empty string on successful edit validation or on cancellation of new item (with
-                                empty id string), else error string or
+        :return:                empty string on successful edit validation or on cancellation of a new item (with
+                                empty id string). returns an error string, or
                                 `'request_delete_confirmation_for_item'` if the user has to confirm the deletion
-                                after the user wiped the item id string or
+                                after the user wiped the item id string, or
                                 `'request_delete_confirmation_for_node'` if the user has to confirm the
                                 removal of the sub-node.
         """
@@ -780,7 +823,7 @@ class LiszDataMixin:
                         return self.oaio_client.error_message
                     oaio_id = oai_obj.oaio_id
                 elif old_right in (CREATE_ACCESS_RIGHT, DELETE_ACCESS_RIGHT) and new_right == NO_ACCESS_RIGHT:
-                    if oaio_id:    # prevent double unregister (if user with DELETE_ACCESS_RIGHT did unregister)
+                    if oaio_id:    # prevent double unregister (if the user with DELETE_ACCESS_RIGHT got unregistered)
                         if self.oaio_client.unregister_object(oaio_id):
                             return self.oaio_client.error_message
                         oaio_id = ''
@@ -793,7 +836,7 @@ class LiszDataMixin:
             if rights_changes:
                 editor.invalidate_cached_user_access_rights()
 
-        # save changes in item
+        # save changes in the item dict
         if oaio_id:
             nid['oid'] = oaio_id            # pragma: no cover
         else:
@@ -802,15 +845,15 @@ class LiszDataMixin:
             if not new_id:
                 return ""
             if want_node:
-                nid['node'] = []            # type: ignore   # mypy not supports recursive types see issue #731
+                nid['node'] = []            # type: ignore # mypy not supports recursive types see issue #731
             parent_node.insert(new_item_index, nid)
 
         else:                               # edit item
             if new_id:
                 nid['id'] = new_id
-            if want_node is not None and want_node != ('node' in nid):  # note: != has lower priority than in operator
+            if want_node is not None and want_node != ('node' in nid):
                 if want_node:
-                    nid['node'] = []        # type: ignore   # mypy not supports recursive types see issue #731
+                    nid['node'] = []        # type: ignore # mypy not supports recursive types see issue #731
                 elif nid['node']:           # let user confirm node deletion of non-empty nid['node']
                     return 'request_delete_confirmation_for_node'
                 else:
@@ -820,13 +863,13 @@ class LiszDataMixin:
 
         return ""
 
-    def export_node(self, flow_path: List[str], file_path: str = ".", node: Optional[LiszNode] = None) -> str:
+    def export_node(self, flow_path: list[str], file_path: str = ".", node: Optional[LiszNode] = None) -> str:
         """ export node specified by the passed :paramref:`~export_node.flow_path` argument.
 
         :param flow_path:   flow path of the node to export.
         :param file_path:   folder to store the node data into (def=current working directory).
-        :param node:        explicit/filtered node items (if not passed then all items will be exported).
-        :return:            empty string if node got exported without errors, else the error message/raised exception.
+        :param node:        explicit/filtered node items (if not passed, then all items will be exported).
+        :return:            empty string if the node got exported without errors, else the error/exception message.
         """
         if not node:
             node = self.flow_path_node(flow_path)
@@ -849,10 +892,10 @@ class LiszDataMixin:
         return err_msg
 
     def find_item_index(self, item_id: str, searched_node: Optional[LiszNode] = None) -> int:
-        """ determine list index of the passed item id in the searched node or in the current node.
+        """ determine the list index of the passed item id in the searched node or in the current node.
 
         :param item_id:         item id to find.
-        :param searched_node:   searched node. if not passed then the current node will be searched instead.
+        :param searched_node:   searched node. if not passed, then the current node will be searched instead.
         :return:                item list index in the searched node or -1 if item id was not found.
         """
         if searched_node is None:
@@ -867,11 +910,12 @@ class LiszDataMixin:
 
         used to display unique part of the key of the focused item/node.
 
-        :param flow_id:         flow id to get key to check from (pass the observed value to update GUI automatically,
-                                either self.app_state_flow_id or self.app_states['flow_id']).
-        :param landscape:       True if window has landscape shape (resulting in larger abbreviation). pass the observed
-                                attribute, mostly situated in the framework_win (e.g. self.framework_win.landscape).
-        :return:                display text containing flow key.
+        :param flow_id:         flow id to get the flow key to check from (pass the observed value to update GUI
+                                automatically, either self.app_state_flow_id or self.app_states['flow_id']).
+        :param landscape:       boolean True if the window has the landscape shape (resulting in a larger abbreviation).
+                                pass the observed attribute, mostly situated in the framework_win (e.g.,
+                                self.framework_win.landscape).
+        :return:                display text containing a flow key.
         """
         if flow_action(flow_id) == 'focus':
             key = flow_key(flow_id)
@@ -885,7 +929,7 @@ class LiszDataMixin:
             return f" {FOCUS_FLOW_PREFIX}{key[:id_len]}"
         return f".{flow_id}" if self.debug_level >= DEBUG_LEVEL_VERBOSE else ""
 
-    def flow_path_from_text(self, text: str, skip_check: bool = False) -> List[str]:
+    def flow_path_from_text(self, text: str, skip_check: bool = False) -> list[str]:
         """ restore the full complete flow path from the shortened flow keys generated by :meth:`.flow_path_text`.
 
         :param text:            flow path text - like returned by :meth:`~LiszDataMixin.flow_path_text`.
@@ -909,12 +953,12 @@ class LiszDataMixin:
                 flow_path.append(id_of_flow('enter', 'item', flo_key))
         return flow_path
 
-    def flow_path_node(self, flow_path: Optional[List[str]] = None, create: bool = False) -> LiszNode:
+    def flow_path_node(self, flow_path: Optional[list[str]] = None, create: bool = False) -> LiszNode:
         """ determine the node specified by the passed flow path, optionally create missing nodes of the flow path.
 
         :param flow_path:       flow path list.
         :param create:          pass True to create missing nodes.
-                                only on False this method will return empty list on invalid/broken flow_path.
+                                only on False this method will return an empty list on invalid/broken flow_path.
         :return:                node list at flow_path (if found -or- created is True and no-creation-errors)
                                 or empty list (if flow_path not found and created is False or on creation error).
         """
@@ -936,13 +980,13 @@ class LiszDataMixin:
 
         return node
 
-    def flow_path_quick_jump_nodes(self) -> List[str]:
-        """ determine the current flow paths of all nodes excluding the current, to quick-jump from current node.
+    def flow_path_quick_jump_nodes(self) -> list[str]:
+        """ determine the current flow paths of all nodes excluding the current, to quick-jump from the current node.
 
-        :return:                list of flow path texts of all nodes apart from the current one.
+        :return:                flow path texts list of all nodes apart from the current one.
         """
-        paths: List[str] = []
-        deeper_flow_path: List[str] = []
+        paths: list[str] = []
+        deeper_flow_path: list[str] = []
 
         def append_node_path_texts(node):
             """ recursively collect all available nodes (possible flow paths) """
@@ -958,13 +1002,13 @@ class LiszDataMixin:
 
         return paths
 
-    def flow_path_text(self, flow_path: List[str], min_len: int = 3, display_root: bool = False,
+    def flow_path_text(self, flow_path: list[str], min_len: int = 3, display_root: bool = False,
                        separator: str = FLOW_PATH_TEXT_SEP) -> str:
         """ generate shortened display text from the passed flow path.
 
         :param flow_path:       flow path list.
         :param min_len:         minimum length of node ids (flow id keys). pass zero value to not shorten ids.
-        :param display_root:    pass True to return FLOW_PATH_ROOT_ID on empty/root path.
+        :param display_root:    pass True to return FLOW_PATH_ROOT_ID on an empty/root path.
         :param separator:       path item separator (default=FLOW_PATH_TEXT_SEP).
         :return:                shortened display text string of the passed flow path (which can be converted back
                                 to a flow path list with the method :meth:`.flow_path_from_text`).
@@ -993,9 +1037,9 @@ class LiszDataMixin:
         return separator.join(shortened_ids) if shortened_ids else (FLOW_PATH_ROOT_ID if display_root else '')
 
     def focus_neighbour_item(self, delta: int):
-        """ move flow id to previous/next displayed/filtered node item.
+        """ move flow id to the previous/next displayed/filtered node item.
 
-        :param delta:           moving step (if greater 0 then forward, else backward).
+        :param delta:           moving a step (if greater 0 then forward, else backward).
         """
         filtered_indexes = self.filtered_indexes
         if filtered_indexes:
@@ -1009,7 +1053,7 @@ class LiszDataMixin:
                 idx = min(max(-1, delta), 0)
             self.change_flow(id_of_flow('focus', 'item', self.current_node_items[filtered_indexes[idx]]['id']))
 
-    def global_variables(self, **patches) -> Dict[str, Any]:
+    def global_variables(self, **patches) -> dict[str, Any]:
         """ overridden to add app-specific globals. """
         # noinspection PyUnresolvedReferences
         return super().global_variables(FLOW_PATH_ROOT_ID=FLOW_PATH_ROOT_ID, **patches)  # type: ignore
@@ -1019,7 +1063,7 @@ class LiszDataMixin:
 
         :param folder_path: path to the folder where the importable files are situated.
         :return:            list of item/sub-node dicts for each found and importable file.
-                            if the file content is inappropriate or if an error occurred then the item dict has
+                            if the file content is inappropriate or if an error occurred, then the item dict has
                             an item key '_err_' with the respective error-message in its value.
         """
         node = []
@@ -1044,7 +1088,7 @@ class LiszDataMixin:
     def importable_oaios_node(self) -> LiszNode:
         """ check subscribed oaio and load and return them as a LiszNode structure.
 
-        :return:            list of item dicts for each subscribed oaio or empty list if user has no subscription
+        :return:            list of item dicts for each subscribed oaio or empty list if the user has no subscription
                             or if the internet or the oaio server is not available.
         """
         node = []
@@ -1063,9 +1107,9 @@ class LiszDataMixin:
     def importable_text_node(self, text: str) -> LiszNode:
         """ check text block content and if contains a valid importable item, then return it as a LiszNode structure.
 
-        :text:              text block content to check and convert to a node list (e.g. from clipboard).
+        :text:              text block content to check and convert to a node list (e.g., from clipboard).
         :return:            importable items parsed from the specified text directly as items and as node or
-                            list of 1 dict with the key '_err_' and the respective error-message as the value
+                            list of a dict with the key '_err_' and the respective error-message as the value
                             if text block content is empty/invalid.
         """
         node = []
@@ -1086,11 +1130,11 @@ class LiszDataMixin:
 
     @staticmethod
     def import_file_item(file_path: str) -> LiszItem:
-        """ load node file and determine the importable item(s).
+        """ load a node file and determine the importable item(s).
 
         :param file_path:   path of the node file to import.
-        :return:            the item with the id created from the file name and a node with sub-items.
-                            if the file content is inappropriate or if an import error occurred then the returned dict
+        :return:            the item with the id created from the file name and a node with subitems.
+                            if the file content is inappropriate or if an import error occurred, then the returned dict
                             has only the key '_err_' with the error-message as its value.
         """
         nid = os.path.splitext(os.path.basename(file_path))[0]  # get node id from basename w/o extension/NODE_FILE_EXT
@@ -1106,7 +1150,7 @@ class LiszDataMixin:
             return {'_err_': get_f_string(
                 "import file '{file_path}' is bigger than {IMPORT_NODE_MAX_FILE_LEN} bytes ({file_len})")}
 
-        err_msg, _, node = flow_path_items_from_text(content)       # ignore optional flow path given in 1st line
+        err_msg, _, node = flow_path_items_from_text(content)       # ignore an optional flow path given in the 1st line
         if err_msg or not node:
             return {'_err_': get_f_string("import file '{file_path}' content is invalid or empty; {err_msg}")}
 
@@ -1122,7 +1166,7 @@ class LiszDataMixin:
         :param node:            node with items to import/add.
         :param parent:          destination node to add the node items to (def=current node list).
         :param item_index:      list index in the destination node where the items have to be inserted (default=0).
-        :return:                empty string if all items of node got imported correctly, else error message string.
+        :return:                empty string if all items of the node got imported correctly, else error message string.
         """
         error_messages = []
         for item in node:
@@ -1142,7 +1186,7 @@ class LiszDataMixin:
         :param node:            node with items to import/add.
         :param parent:          destination node to add the new node to (def=current node list).
         :param item_index:      list index in the parent node where the items have to be inserted (default=0).
-        :return:                empty string if node got added/imported correctly, else error message string.
+        :return:                empty string if the node got added/imported correctly, else error message string.
         """
         if parent is None:
             parent = self.current_node_items
@@ -1159,7 +1203,7 @@ class LiszDataMixin:
         """ search item in either the passed or the current node.
 
         :param item_id:         item id to find.
-        :param searched_node:   searched node. if not passed then the current node will be searched instead.
+        :param searched_node:   searched node. if not passed, then the current node will be searched instead.
         :return:                found item or if not found a new dict with the single key=value 'id'=item_id.
         """
         if searched_node is None:
@@ -1169,24 +1213,24 @@ class LiszDataMixin:
         if index != -1:
             return searched_node[index]
 
-        return {'id': item_id}              # return new dict for new item to add
+        return {'id': item_id}              # return new dict for a new item to add
 
     def load_app_states(self):
-        """ overriding :meth:`ae.gui_app.MainAppBase.load_app_states` to populate or actualize self.oaio_refs """
+        """ overriding :meth:`ae.gui.app.MainAppBase.load_app_states` to populate or actualize self.oaio_refs """
         # noinspection PyUnresolvedReferences
         super().load_app_states()
         self._refresh_oaio_refs()
 
     def move_item(self, dragged_node: LiszNode, dragged_id: str,
-                  dropped_path: Optional[List[str]] = None, dropped_id: str = '') -> bool:
+                  dropped_path: Optional[list[str]] = None, dropped_id: str = '') -> bool:
         """ move item id from passed dragged_node to the node and index specified by dropped_path and dropped_id.
 
         :param dragged_node:    node where the item got dragged/moved from.
         :param dragged_id:      id of the dragged/moved item.
-        :param dropped_path:    optional destination/drop node path, if not passed use dragged_node.
+        :param dropped_path:    optional destination/drop node path, if not passed, then use dragged_node.
         :param dropped_id:      optional destination item where the dragged item will be moved before it.
-                                if empty string passed or not passed then the item will be placed at the end of
-                                the destination node.
+                                if not specified or an empty string got passed, then the item will be placed
+                                at the end of the destination node.
         """
         if dropped_path is None:
             dropped_node = dragged_node
@@ -1208,13 +1252,13 @@ class LiszDataMixin:
 
         return True
 
-    def node_info(self, node: LiszNode, what: Tuple[str, ...] = (), recursive: bool = True
-                  ) -> Dict[str, Union[int, str, List[str]]]:
+    def node_info(self, node: LiszNode, what: tuple[str, ...] = (), recursive: bool = True
+                  ) -> dict[str, Union[int, str, list[str]]]:
         """ determine statistics info for the node specified by :paramref:`~node_info.node`.
 
         :param node:            node to get info for.
 
-        :param what:            pass tuple of statistic info fields to include only these into the returned dict
+        :param what:            pass a tuple of statistic info fields to include only these in the returned dict
                                 (passing an empty tuple or nothing will include all the following fields):
 
                                 * 'count': number of items (nodes and leaves) in this node (including sub-nodes).
@@ -1264,17 +1308,17 @@ class LiszDataMixin:
         self.shrink_node_size(root_node)
         return root_node
 
-    def on_filter_toggle(self, toggle_attr: str, _event_kwargs: Dict[str, Any]) -> bool:
+    def on_filter_toggle(self, toggle_attr: str, _event_kwargs: dict[str, Any]) -> bool:
         """ toggle filter on click of either the selected or the unselected filter button.
 
-        note that the inverted filter may be toggled to prevent both filters active.
+        note that the inverted filter may be toggled to prevent both filters being active.
 
         :param toggle_attr:     specifying the filter button to toggle, either 'filter_selected' or 'filter_unselected'.
         :param _event_kwargs:   unused.
-        :return:                True to process flow id change.
+        :return:                always True to process flow id change.
         """
         self.vpo(f"LiszDataMixin.on_filter_toggle({toggle_attr=}) called")
-        # inverted filter will be set to False if was True and toggled filter get changed to True.
+        # an inverted filter will be set to False if was True and toggled filter gets changed to True.
         invert_attr = 'filter_unselected' if toggle_attr == 'filter_selected' else 'filter_selected'
 
         filtering = not getattr(self, toggle_attr)
@@ -1288,11 +1332,11 @@ class LiszDataMixin:
         return True
 
     def on_item_enter(self, _key: str, event_kwargs: dict) -> bool:
-        """ entering sub node from current node.
+        """ entering sub node from the current node.
 
         :param _key:            flow key (item id).
         :param event_kwargs:    event kwargs.
-        :return:                True to process/change flow id.
+        :return:                always True to process/change flow id.
         """
         self.play_sound(id_of_flow('enter', 'item'))
         event_kwargs['changed_event_name'] = 'refresh_all'
@@ -1303,7 +1347,7 @@ class LiszDataMixin:
 
         :param _key:            flow key (item id).
         :param event_kwargs:    event kwargs.
-        :return:                True to process/change flow id.
+        :return:                always True to process/change flow id.
         """
         self.play_sound(id_of_flow('leave', 'item'))
         event_kwargs['changed_event_name'] = 'refresh_all'
@@ -1314,12 +1358,12 @@ class LiszDataMixin:
 
         :param item_id:         item id of the leaf/node to toggle selection for.
         :param event_kwargs:    event kwargs, containing a `set_sel_to` key with a boolean value, where
-                                True will select and False deselect the item (or the sub-items if the item is a
+                                True will select and False deselect the item (or the subitems if the item is a
                                 non-empty node).
-        :return:                True to process/change flow id.
+        :return:                always True to process/change flow id.
 
         this flow change event can be used alternatively to :meth:`~LiszDataMixin.on_item_sel_toggle`
-        for more sophisticated lisz app implementations, like e.g. the
+        for more sophisticated lisz app implementations, like e.g., the
         `kivy lisz demo app <https://gitlab.com/ae-group/kivy_lisz>`__ .
         """
         self.vpo(f"LiszDataMixin.on_item_sel_change/confirming({item_id=}, {event_kwargs=}) called")
@@ -1344,7 +1388,7 @@ class LiszDataMixin:
 
         :param item_id:         item id of the leaf to toggle selection for.
         :param event_kwargs:    event kwargs.
-        :return:                True to process/change flow id.
+        :return:                always True to process/change flow id.
         """
         self.vpo(f"LiszDataMixin.on_item_sel_toggle({item_id=}, {event_kwargs=}) called")
         self.toggle_item_sel(self.find_item_index(item_id))
@@ -1356,18 +1400,18 @@ class LiszDataMixin:
 
         :param modifiers:       modifier keys string.
         :param key_code:        key code string.
-        :return:                True if key event got processed/used, else False.
+        :return:                boolean True if the key event got processed/used, else False.
         """
         self.vpo(f"LiszDataMixin.on_key_press {modifiers=} {key_code=}")
 
         if self.popups_opened():    # pragma: no cover
-            self.vpo(f"      forwarding key press; opened popups {self.popups_opened()}")  # forward e.g. to close popup
+            self.vpo(f"      forwarding key press; opened popups {self.popups_opened()}")  # forward to close popup
             # noinspection PyUnresolvedReferences
             return super().on_key_press(modifiers, key_code)    # type: ignore
 
         if modifiers == 'Ctrl' and key_code in ('c', 'v', 'x'):
-            if self.call_method('on_clipboard_key_' + key_code):    # use framework-specific clipboard implementation
-                return True                                         # .. in main app, to copy/paste/cut list items/nodes
+            if self.call_method('on_clipboard_key_' + key_code):    # use framework-specific clipboard implementation in
+                return True                                         # the main app, to copy/paste/cut list items/nodes
 
         elif key_code == 'r':
             self.refresh_all()
@@ -1378,7 +1422,7 @@ class LiszDataMixin:
             # noinspection PyUnresolvedReferences
             return super().on_key_press(modifiers, key_code)    # type: ignore
 
-        # handle hot key without a modifier and while in item list and no open popups, first current item flow changes
+        # handle hotkey without a modifier while in an item list and no open popups, the first current item flow changes
         focused_id = flo_act == 'focus' and flow_key(self.flow_id)
         if key_code == 'up':
             self.focus_neighbour_item(-1)
@@ -1393,17 +1437,17 @@ class LiszDataMixin:
         elif key_code == 'end':
             self.focus_neighbour_item(999999)
 
-        # toggle selection of current item
+        # toggle selection of the current item
         elif key_code == ' ' and focused_id:    # key string 'space' is not in Window.command_keys
             self.change_flow(id_of_flow('toggle', 'item_sel', focused_id))
 
-        # enter/leave flow in current list
+        # enter/leave flow in the current list
         elif key_code in ('enter', 'right') and focused_id and 'node' in self.item_by_id(focused_id):
             self.change_flow(id_of_flow('enter', 'item', focused_id))
         elif key_code in ('escape', 'left') and self.flow_path:
             self.change_flow(id_of_flow('leave', 'item'))
 
-        # item processing: add, edit or request confirmation of deletion of current item
+        # item processing: add, edit or request confirmation of the current item deletion
         elif key_code in ('a', '+'):
             self.change_flow(id_of_flow('add', 'item'))
 
@@ -1429,7 +1473,7 @@ class LiszDataMixin:
                                 `extract_type` specifies extract destination and an optional filter on un-/selected
                                 items. the first part defines the extract action (copy/cut/delete/export/share)
                                 and an optional second part (separated by an underscore) the filter.
-                                e.g. the following string values can be passed for a 'copy' extract action:
+                                e.g., the following string values can be passed for a 'copy' extract action:
 
                                 * 'copy' is copying all items of the specified node to the clipboard.
                                 * 'copy_sel' is copying only the selected items of the node to the clipboard.
@@ -1441,7 +1485,7 @@ class LiszDataMixin:
 
                                 `export_path` specifies the destination folder of the export action (default='.'/CWD).
 
-        :return:                True to process/change flow.
+        :return:                always True to process/change flow.
         """
         self.vpo(f"LiszDataMixin.on_node_extract({flow_path_text=}, {event_kwargs=}) called")
         flow_path = ast.literal_eval(flow_path_text) if flow_path_text and flow_path_text[0] == '[' else \
@@ -1480,8 +1524,8 @@ class LiszDataMixin:
         self.play_sound(snd_name)
         return True
 
-    def on_node_jump(self, flow_path_text: str, event_kwargs: Dict[str, Any]) -> bool:
-        """ FlowButton clicked event handler restoring flow path from the flow key.
+    def on_node_jump(self, flow_path_text: str, event_kwargs: dict[str, Any]) -> bool:
+        """ FlowButton clicked event handler restoring the flow path from the flow key.
 
         :param flow_path_text:  flow path text (identifying where to jump to).
         :param event_kwargs:    event arguments (used to reset flow id).
@@ -1491,7 +1535,7 @@ class LiszDataMixin:
         flow_path = self.flow_path_from_text(flow_path_text)
 
         # cannot close popup here because the close event will be processed in the next event loop
-        # and because flow_path_from_text() is overwriting the open popup action in self.flow_path
+        # and because flow_path_from_text() is overwriting the open popup action in self.flow_path,
         # we have to re-add the latest flow id entry from the current/old flow path that opened the jumper
         # here (for it can be removed by FlowPopup closed event handler when the jumper popup closes).
         # open_jumper_flow_id = id_of_flow('open', 'flow_path_jumper')
@@ -1503,18 +1547,18 @@ class LiszDataMixin:
         self.play_sound(id_of_flow('enter', 'item'))
 
         event_kwargs['flow_id'] = id_of_flow('')
-        event_kwargs['reset_last_focus_flow_id'] = True             # reset _last_focus_flow_id of last node
+        event_kwargs['reset_last_focus_flow_id'] = True             # reset _last_focus_flow_id of the last node
         event_kwargs['changed_event_name'] = 'refresh_all'
 
         return True
 
-    def on_user_access_change(self, _flo_key: str, event_kwargs: Dict[str, Any]):
+    def on_user_access_change(self, _flo_key: str, event_kwargs: dict[str, Any]):
         """ change oaio access right for item and user, called from the UserAccessRightPopup menu within the ItemEditor.
 
         :param _flo_key:        unused flow key.
         :param event_kwargs:    the kwargs of the pressed button (with new access right) are:
                                 editor, user_id, new_right and optional others_right (bulk grant/revoke access rights).
-        :return:                True if no error occurred (to allow flow change).
+        :return:                a True value if no error occurred (to allow flow change), else False.
         :raise AssertionError:  if the specified event_kwargs are invalid.
         """
         self.vpo(f"LiszDataMixin.on_user_access_change({event_kwargs=}) called")
@@ -1559,7 +1603,7 @@ class LiszDataMixin:
             if not registered:
                 usr_acc[log_usr_idx]['access_right'] = CREATE_ACCESS_RIGHT
 
-        else:   # auth user want to change its own access right
+        else:   # an auth user wants to change its own access right
             assert not registered, f"use others_right to change/revoke registration for the authenticated {chg_usr_id=}"
 
         usr_acc[chg_usr_idx]['access_right'] = new_right
@@ -1567,7 +1611,7 @@ class LiszDataMixin:
         return True
 
     def refresh_all(self):
-        """ changed flow event handler refreshing currently displayed items after changing current node/flow path. """
+        """ changed flow event handler refreshing currently displayed items after changing the node/flow path. """
         assert not self._refreshing_data
         self._refreshing_data = True
         try:
@@ -1576,7 +1620,7 @@ class LiszDataMixin:
 
             self.refresh_current_node_items_from_flow_path()
 
-            # save last actual flow id (because refreshed/redrawn widget observers could change flow id via focus)
+            # save the last actual flow id (because refreshed/redrawn widget observers could change flow id via focus)
             flow_id = self.flow_id
 
             self.refresh_node_widgets()
@@ -1584,7 +1628,7 @@ class LiszDataMixin:
             if flow_action(flow_id) == 'focus':
                 item_idx = self.find_item_index(flow_key(flow_id))
                 if item_idx not in self.filtered_indexes:
-                    flow_id = id_of_flow('')  # reset flow id because last focused item got filtered/deleted by user
+                    flow_id = id_of_flow('')  # reset flow id; the last focused item got filtered/deleted by the user
 
             self.change_app_state('flow_id', flow_id, send_event=False)     # correct flow or restore silently
 
@@ -1595,16 +1639,16 @@ class LiszDataMixin:
             self._refreshing_data = False
 
     def refresh_current_node_items_from_flow_path(self):
-        """ refresh current node including the depending on display node. """
+        """ refresh current node including the depending on the display node. """
         self.current_node_items = self.flow_path_node()
 
     def shrink_node_size(self, node: LiszNode, item_filter: Optional[Callable[[LiszItem], bool]] = None,
                          recursive: bool = True):
-        """ shrink node size by removing unneeded items and `sel` keys, e.g. to export or save space in config file.
+        """ shrink node size by removing unneeded items and `sel` keys, e.g., to export/save space in the config file.
 
         :param node:            start or root node to shrink (in-place!).
         :param item_filter:     pass callable to remove items from the passed node and its sub-nodes.
-                                the callable is getting each item as argument and has to return True
+                                the callable is getting each item as an argument and has to return True
                                 to remove it from its node.
         :param recursive:       pass False if only the passed start node has to be shrunk.
         """
@@ -1624,23 +1668,23 @@ class LiszDataMixin:
         for item in del_items:
             node.remove(item)
 
-    def sub_item_ids(self, node: Optional[LiszNode] = None, item_ids: Tuple[str, ...] = (),
+    def sub_item_ids(self, node: Optional[LiszNode] = None, item_ids: tuple[str, ...] = (),
                      leaves_only: bool = True, hide_sel_val: Optional[bool] = None, recursive: bool = True,
-                     sub_ids: Optional[List[str]] = None) -> List[str]:
-        """ return item names/ids of the specified items including their sub-node items (if exists and recursive==True).
+                     sub_ids: Optional[list[str]] = None) -> list[str]:
+        """ return a list of item names/ids (if exists and recursive==True then including their sub-node items).
 
-        used to determine the affected item ids if user want to delete or de-/select the sub-items of
+        used to determine the affected item ids if the user wants to delete or de-/select the subitems of
         the item(s) specified by the passed arguments.
 
-        :param node:            searched node, if not passed use the current node as default.
-        :param item_ids:        optional item id filter, if passed only items with an id in this tuple will be returned.
+        :param node:            searched node. if not passed, then use the current node as default.
+        :param item_ids:        optional item id filter, if passed, then only return items with an id in this tuple.
                                 this filter will not be used for sub-node filtering (if recursive==True).
         :param leaves_only:     pass False to also include/return node item ids.
         :param hide_sel_val:    pass False/True to exclude un-/selected leaf items from the returned list of ids.
-                                if None or not passed then all found items will be included.
+                                if None or not passed, then all found items will be included.
         :param recursive:       pass False if only the passed start node has to be investigated/included.
-        :param sub_ids:         already found sub item ids (used for the recursive calls of this method).
-        :return:                list of found item ids.
+        :param sub_ids:         already found subitem ids (used for the recursive calls of this method).
+        :return:                ids list of the found items.
         """
         if node is None:
             node = self.current_node_items

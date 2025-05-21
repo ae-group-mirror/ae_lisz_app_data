@@ -1,11 +1,11 @@
-""" INCOMPLETE unit tests for lisz_app_data portion of ae namespace """
+""" INCOMPLETE unit tests for the lisz_app_data portion of the ae namespace """
 import ast
 import os
 import pytest
 import shutil
 
 from copy import deepcopy
-from typing import Any, Callable, Optional, Tuple, Union, cast
+from typing import Any, Callable, Optional, Union, cast
 from unittest.mock import MagicMock, PropertyMock, patch
 
 from ae.base import TESTS_FOLDER, read_file, write_file
@@ -14,13 +14,14 @@ from ae.i18n import get_text
 from ae.oaio_model import (
     CREATE_ACCESS_RIGHT, DELETE_ACCESS_RIGHT, NO_ACCESS_RIGHT, READ_ACCESS_RIGHT, UPDATE_ACCESS_RIGHT,
     now_stamp, object_id)
-from ae.gui_app import id_of_flow, MainAppBase
+from ae.gui.utils import id_of_flow
+from ae.gui.app import MainAppBase
 
 from ae.lisz_app_data import (
     FLOW_PATH_ROOT_ID, FLOW_PATH_TEXT_SEP, FOCUS_FLOW_PREFIX, IMPORT_NODE_MAX_FILE_LEN, IMPORT_NODE_MAX_ITEMS,
     NODE_FILE_EXT, NODE_FILE_PREFIX,
     check_item_id, correct_item_id, flow_path_items_from_text, item_import_button_text, item_sel_filter,
-    item_unsel_filter,
+    item_unsel_filter, node_sel_factor, selectable_and_total_sub_items,
     EditorOaioMixin, LiszDataMixin)
 
 
@@ -28,23 +29,34 @@ class EditorTest(EditorOaioMixin):
     """ item editor test class for oaio related tasks. """
     def __init__(self, **kwargs):
         self.main_app = AppTest()
-        ret_val = [{'username': 'anyUsr', 'access_right': NO_ACCESS_RIGHT},     # user not used for right changes tests
+        ret_val = [{'username': 'anyUsr', 'access_right': NO_ACCESS_RIGHT},     # user isn't used for right change tests
                    {'username': 'logUsr', 'access_right': NO_ACCESS_RIGHT},     # logged/authenticated user
                    {'username': 'chgUsr', 'access_right': NO_ACCESS_RIGHT}]     # user to test access right changes with
         # noinspection PyPropertyAccess
         type(self).userz_access_rights = PropertyMock(return_value=ret_val)
 
-        self.__dict__.update(kwargs)    # allow to prepare tests individually
-
+        self.__dict__.update(kwargs)    # allow preparing tests individually
 
 
 class AppTest(LiszDataMixin, MainAppBase):
     """ app test class """
+    def help_activation_toggle(self):
+        pass
+
+    def ensure_top_most_z_index(self, widget: Any):
+        pass
+
     def call_method_delayed(self, _delay: float, callback: Union[Callable, str], *args, **kwargs) -> Any:
         """ redirect to direct call for unit testing. """
         return self.call_method(callback, *args, **kwargs)
 
-    def init_app(self, **kwargs) -> Tuple[Optional[Callable], Optional[Callable]]:
+    def call_method_repeatedly(self, interval: float, callback: Union[Callable, str], *args, **kwargs) -> Any:
+        """ redirect to a single direct call for unit testing. """
+        # return self.call_method(callback, *args, **kwargs)
+        pass
+
+    def init_app(self, **kwargs) -> tuple[Optional[Callable], Optional[Callable]]:
+        self.framework_win = MagicMock()
         return None, None
 
     def on_app_init(self):
@@ -61,6 +73,7 @@ class AppTest(LiszDataMixin, MainAppBase):
 
     def refresh_node_widgets(self):
         """ redraw widgets for each item of the current node. """
+        pass
 
 
 class TestHelperFunctions:
@@ -140,11 +153,103 @@ class TestHelperFunctions:
         text = item_import_button_text(dict(id="", node=[dict(id='source xy\nnid')]), "source xy")
         assert "nid" in text
         assert "source xy" in text
-        assert text.startswith(FOCUS_FLOW_PREFIX + "\nnid" )
+        assert text.startswith(FOCUS_FLOW_PREFIX + "\nnid")
 
         text = item_import_button_text(dict(id="", node=[dict(id='nid1'), dict(id="nid2")]), "source xy")
         assert "source xy" in text
-        assert text.startswith(str(2) + " " + get_text("items") )
+        assert text.startswith(str(2) + " " + get_text("items"))
+
+    def test_node_sel_factor(self):
+        assert node_sel_factor([]) == 0
+
+        assert node_sel_factor([{'id': "1"}]) == 0
+        assert node_sel_factor([{'id': "1", 'sel': 0}]) == 0
+        assert node_sel_factor([{'id': "1", 'sel': 1}]) == 1
+
+        node = [
+            dict(id='3', sel=1.0, node=[
+                dict(id='15', sel=1), dict(id='18', sel=1), dict(id='1s', sel=1.0, node=[
+                    dict(id='zzz', sel=1),
+                ])
+            ]), dict(id='x', sel=1)
+        ]
+        assert node_sel_factor(node) == 1
+
+        node = [
+            dict(id='3', node=[
+                dict(id='15'), dict(id='18'), dict(id='1s', node=[
+                    dict(id='zzz', sel=1),
+                ])
+            ]), dict(id='x', sel=1)
+        ]
+        assert node_sel_factor(node) == 0.5
+
+        node = [
+            dict(id='3', node=[
+                dict(id='15', sel=1), dict(id='18'), dict(id='1s', node=[
+                    dict(id='zzz'),
+                ])
+            ]), dict(id='x', sel=1)
+        ]
+        assert node_sel_factor(node) == 0.5
+
+        node = [
+            dict(id='3', node=[
+                dict(id='15', sel=1), dict(id='18'), dict(id='1s', node=[
+                    dict(id='zzz'),
+                ])
+            ]), dict(id='x')
+        ]
+        assert node_sel_factor(node) == 0.25
+
+        node = [
+            dict(id='3', node=[
+                dict(id='18'), dict(id='1s', node=[
+                    dict(id='zzz'),
+                ])
+            ]), dict(id='x')
+        ]
+        assert node_sel_factor(node) == 0
+
+    def test_selectable_and_total_sub_items(self):
+        assert selectable_and_total_sub_items([]) == (0, 0)
+        assert selectable_and_total_sub_items([{'id': "xxx"}]) == (0, 1)
+
+        node = [
+            dict(id='3', sel=1.0, node=[
+                dict(id='15', sel=1), dict(id='18', sel=1), dict(id='1s', sel=1.0, node=[
+                    dict(id='zzz', sel=1),
+                ])
+            ]), dict(id='x', sel=1)
+        ]
+        assert selectable_and_total_sub_items(node) == (4, 4)
+
+        node = [
+            dict(id='3', node=[
+                dict(id='15', sel=1), dict(id='18', sel=1), dict(id='1s', sel=1.0, node=[
+                    dict(id='zzz', sel=1),
+                ])
+            ]), dict(id='x', sel=1)
+        ]
+        assert selectable_and_total_sub_items(node) == (4, 4)
+
+        node = [
+            dict(id='3', node=[
+                dict(id='15', sel=1), dict(id='18'), dict(id='1s', node=[
+                    dict(id='zzz'),
+                ])
+            ]), dict(id='x')
+        ]
+        assert selectable_and_total_sub_items(node) == (1, 4)
+
+        node = [
+            dict(id='3', node=[
+                dict(id='18'), dict(id='1s', node=[
+                    dict(id='zzz'),
+                ])
+            ]), dict(id='x')
+        ]
+        assert selectable_and_total_sub_items(node) == (0, 3)
 
     def test_item_sel_filter(self):
         assert not item_sel_filter(dict(id='3'))
@@ -174,7 +279,7 @@ class TestEditorOaioMixin:
 
     def test_init_oaio_vars_with_mock(self):
         oid = object_id('usr_nam', 'device_id', 'app_id', now_stamp(), {})
-        item_data = {'id': 'tst oaio item', 'oid': oid}
+        item_data = {'id': "tst oaio item", 'oid': oid}
         editor = EditorTest(item_data=item_data)
 
         editor.init_oaio_vars()
@@ -287,7 +392,7 @@ class TestEditorOaioMixin:
         editor._set_userz_acc = [{'username': 'chgUsr', 'access_right': NO_ACCESS_RIGHT},
                                  {'username': 'logUsr', 'access_right': NO_ACCESS_RIGHT}]
         editor._userz_acc = [{'username': 'chgUsr', 'access_right': DELETE_ACCESS_RIGHT},
-                                 {'username': 'logUsr', 'access_right': CREATE_ACCESS_RIGHT}]
+                             {'username': 'logUsr', 'access_right': CREATE_ACCESS_RIGHT}]
         assert len(editor.userz_access_changes) == 2
         assert editor.userz_access_changes == [('logUsr', NO_ACCESS_RIGHT, CREATE_ACCESS_RIGHT),
                                                ('chgUsr', NO_ACCESS_RIGHT, DELETE_ACCESS_RIGHT)]
@@ -295,7 +400,7 @@ class TestEditorOaioMixin:
         editor._set_userz_acc = [{'username': 'logUsr', 'access_right': NO_ACCESS_RIGHT},
                                  {'username': 'chgUsr', 'access_right': NO_ACCESS_RIGHT}]
         editor._userz_acc = [{'username': 'logUsr', 'access_right': CREATE_ACCESS_RIGHT},
-                                 {'username': 'chgUsr', 'access_right': DELETE_ACCESS_RIGHT}]
+                             {'username': 'chgUsr', 'access_right': DELETE_ACCESS_RIGHT}]
         assert len(editor.userz_access_changes) == 2
         assert editor.userz_access_changes == [('logUsr', NO_ACCESS_RIGHT, CREATE_ACCESS_RIGHT),
                                                ('chgUsr', NO_ACCESS_RIGHT, DELETE_ACCESS_RIGHT)]
@@ -303,7 +408,7 @@ class TestEditorOaioMixin:
         editor._set_userz_acc = [{'username': 'logUsr', 'access_right': CREATE_ACCESS_RIGHT},
                                  {'username': 'chgUsr', 'access_right': READ_ACCESS_RIGHT}]
         editor._userz_acc = [{'username': 'logUsr', 'access_right': NO_ACCESS_RIGHT},
-                                 {'username': 'chgUsr', 'access_right': NO_ACCESS_RIGHT}]
+                             {'username': 'chgUsr', 'access_right': NO_ACCESS_RIGHT}]
         assert len(editor.userz_access_changes) == 2
         assert editor.userz_access_changes == [('chgUsr', READ_ACCESS_RIGHT, NO_ACCESS_RIGHT),
                                                ('logUsr', CREATE_ACCESS_RIGHT, NO_ACCESS_RIGHT)]
@@ -430,7 +535,7 @@ class TestLiszDataMixin:
         assert app.add_item(dict(id='6', node=[dict(id='12')]))[:11] in ("", "(ignorable)")
         # on duplicate leaf id add_item() is returning a error message
         assert app.add_item(dict(id='6', node=[dict(id='12')]))
-        # again if we overwrite a leaf with a node of the same id then no error get returned (if debug_level is not set)
+        # again if we overwrite a leaf with a node of the same id, then no error gets returned if debug_level is not set
         assert app.add_item(dict(id='6', node=[dict(id='12', node=[])]))[:11] in ("", "(ignorable)")
 
         assert app.current_node_items == [dict(id='6', node=[dict(id='12', node=[])]), dict(id='3')]
@@ -1081,6 +1186,7 @@ class TestLiszDataMixin:
         app = AppTest()
         obj = MagicMock()
         called = 0
+
         def _stub(*_a, **_k):
             nonlocal called
             called += 1
@@ -1145,7 +1251,7 @@ class TestLiszDataMixin:
 
     def test_on_key_press_pass(self, restore_app_env):
         app = AppTest()
-        with patch('ae.gui_app.MainAppBase.popups_opened', lambda *_args: []):
+        with patch('ae.gui.app.MainAppBase.popups_opened', lambda *_args: []):
             assert not app.on_key_press('Shift', 'x')
             assert not app.on_key_press('', 'x')
 
@@ -1154,7 +1260,7 @@ class TestLiszDataMixin:
 
     def test_on_key_press_focus_move(self, restore_app_env):
         app = AppTest()
-        with patch('ae.gui_app.MainAppBase.popups_opened', lambda *_args: []):
+        with patch('ae.gui.app.MainAppBase.popups_opened', lambda *_args: []):
             assert app.on_key_press('', 'up')
             assert app.on_key_press('', 'down')
             assert app.on_key_press('', 'pgup')
@@ -1169,7 +1275,7 @@ class TestLiszDataMixin:
         app.flow_path = [id_of_flow('enter', 'item', '3'), ]
         app.flow_id = id_of_flow('focus', 'item', '6')
 
-        with patch('ae.gui_app.MainAppBase.popups_opened', lambda *_args: []):
+        with patch('ae.gui.app.MainAppBase.popups_opened', lambda *_args: []):
             assert app.on_key_press('', ' ')
             assert app.on_key_press('', 'a')
             assert app.on_key_press('', '+')
