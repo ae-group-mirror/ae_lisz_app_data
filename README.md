@@ -1,16 +1,16 @@
-<!-- THIS FILE IS EXCLUSIVELY MAINTAINED by the project ae.ae V0.3.95 -->
-<!-- THIS FILE IS EXCLUSIVELY MAINTAINED by the project aedev.tpl_namespace_root V0.3.14 -->
-# lisz_app_data 0.3.62
+<!-- THIS FILE IS EXCLUSIVELY MAINTAINED by the project ae.ae v0.3.104 -->
+<!-- THIS FILE IS EXCLUSIVELY MAINTAINED by the project aedev.namespace_root_tpls v0.3.31 -->
+# lisz_app_data 0.3.63
 
 [![GitLab develop](https://img.shields.io/gitlab/pipeline/ae-group/ae_lisz_app_data/develop?logo=python)](
     https://gitlab.com/ae-group/ae_lisz_app_data)
 [![LatestPyPIrelease](
-    https://img.shields.io/gitlab/pipeline/ae-group/ae_lisz_app_data/release0.3.61?logo=python)](
-    https://gitlab.com/ae-group/ae_lisz_app_data/-/tree/release0.3.61)
+    https://img.shields.io/gitlab/pipeline/ae-group/ae_lisz_app_data/release0.3.63?logo=python)](
+    https://gitlab.com/ae-group/ae_lisz_app_data/-/tree/release0.3.63)
 [![PyPIVersions](https://img.shields.io/pypi/v/ae_lisz_app_data)](
     https://pypi.org/project/ae-lisz-app-data/#history)
 
->ae_lisz_app_data package 0.3.62.
+>ae namespace package portion lisz_app_data: lisz demo app data handling.
 
 [![Coverage](https://ae-group.gitlab.io/ae_lisz_app_data/coverage.svg)](
     https://ae-group.gitlab.io/ae_lisz_app_data/coverage/index.html)
@@ -35,8 +35,8 @@
     https://pypi.org/project/ae-lisz-app-data/#files)
 
 
-## installation
 
+## installation
 
 execute the following command to install the
 ae.lisz_app_data package
@@ -54,13 +54,17 @@ following command in the root folder of this repository
 (ae_lisz_app_data):
 
 ```shell script
-pip install -e .[dev]
+pip install --editable .[dev]
 ```
 
-the last command will install this package portion, along with the tools you need
-to develop and run tests or to extend the portion documentation. to contribute only to the unit tests or to the
-documentation of this portion, replace the setup extras key `dev` in the above command with `tests` or `docs`
-respectively.
+this command installs this package portion project
+along with the necessary tools to modify the source code,
+run unit tests, and build documentation. to install only
+the dependencies required for a specific task,  replace
+`dev` with one of the following:
+
+    * `tests`: for contributing to the unit test suite
+    * `docs`: for maintaining and building documentation
 
 more detailed explanations on how to contribute to this project
 [are available here](
@@ -69,7 +73,9 @@ https://gitlab.com/ae-group/ae_lisz_app_data/-/blob/develop/CONTRIBUTING.rst)
 
 ## namespace portion documentation
 
-information on the features and usage of this portion are available at
+the documentation of the source code of this portion is available at
 [ReadTheDocs](
 https://ae.readthedocs.io/en/latest/_autosummary/ae.lisz_app_data.html
 "ae_lisz_app_data documentation").
+
+

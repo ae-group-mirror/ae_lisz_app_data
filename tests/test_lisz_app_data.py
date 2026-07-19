@@ -4,8 +4,9 @@ import os
 import pytest
 import shutil
 
+from collections.abc import Callable
 from copy import deepcopy
-from typing import Any, Callable, Optional, Union, cast
+from typing import Any, cast
 from unittest.mock import MagicMock, PropertyMock, patch
 
 from ae.base import TESTS_FOLDER, read_file, write_file
@@ -46,16 +47,16 @@ class AppTest(LiszDataMixin, MainAppBase):
     def ensure_top_most_z_index(self, widget: Any):
         pass
 
-    def call_method_delayed(self, _delay: float, callback: Union[Callable, str], *args, **kwargs) -> Any:
+    def call_method_delayed(self, _delay: float, callback: Callable | str, *args, **kwargs) -> Any:
         """ redirect to direct call for unit testing. """
         return self.call_method(callback, *args, **kwargs)
 
-    def call_method_repeatedly(self, interval: float, callback: Union[Callable, str], *args, **kwargs) -> Any:
+    def call_method_repeatedly(self, interval: float, callback: Callable | str, *args, **kwargs) -> Any:
         """ redirect to a single direct call for unit testing. """
         # return self.call_method(callback, *args, **kwargs)
         pass
 
-    def init_app(self, **kwargs) -> tuple[Optional[Callable], Optional[Callable]]:
+    def init_app(self, **kwargs) -> tuple[Callable | None, Callable | None]:
         self.framework_win = MagicMock()
         return None, None
 
@@ -78,6 +79,7 @@ class AppTest(LiszDataMixin, MainAppBase):
 
 class TestHelperFunctions:
     def test_check_item_id(self):
+        # noinspection PyInvalidCast
         assert check_item_id(cast(str, None))
         assert check_item_id('')
         assert check_item_id(FLOW_PATH_ROOT_ID)
@@ -1481,6 +1483,7 @@ class TestLiszDataMixin:
         try:
             assert app.on_node_extract('', event_kwargs)
             exported = read_file_text(file_name)
+            assert exported
             assert ast.literal_eval(exported) == [{'id': '3u'}, {'id': '3s', 'sel': 1}, {'id': '3', 'node': [
                 {'id': '6u'}, {'id': '6s', 'sel': 1}, {'id': '6', 'node': [
                     {'id': '9u'}, {'id': '9s', 'sel': 1}, {'id': '9', 'node': [{'id': 'yz'}]}]}]}]
@@ -1494,6 +1497,7 @@ class TestLiszDataMixin:
         try:
             assert app.on_node_extract('3' + FLOW_PATH_TEXT_SEP + '6' + FLOW_PATH_TEXT_SEP + '9', event_kwargs)
             exported = read_file_text(file_name)
+            # noinspection PyTypeChecker
             assert ast.literal_eval(exported) == [{'id': 'yz'}]
             assert app.root_node == root_copy
         finally:
@@ -1504,6 +1508,7 @@ class TestLiszDataMixin:
         try:
             assert app.on_node_extract('3' + FLOW_PATH_TEXT_SEP + '6', event_kwargs)
             exported = read_file_text(file_name)
+            # noinspection PyTypeChecker
             assert ast.literal_eval(exported) == [{'id': '9u'}, {'id': '9s', 'sel': 1}, {'id': '9', 'node': [
                 {'id': 'yz'}]}]
             assert app.root_node == root_copy
@@ -1515,6 +1520,7 @@ class TestLiszDataMixin:
         try:
             assert app.on_node_extract('3', event_kwargs)
             exported = read_file_text(file_name)
+            # noinspection PyTypeChecker
             assert ast.literal_eval(exported) == [{'id': '6u'}, {'id': '6s', 'sel': 1}, {'id': '6', 'node': [
                 {'id': '9u'}, {'id': '9s', 'sel': 1}, {'id': '9', 'node': [
                     {'id': 'yz'}]}]}]
