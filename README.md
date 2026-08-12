@@ -1,12 +1,12 @@
-<!-- THIS FILE IS EXCLUSIVELY MAINTAINED by the project ae.ae v0.3.104 -->
-<!-- THIS FILE IS EXCLUSIVELY MAINTAINED by the project aedev.namespace_root_tpls v0.3.31 -->
-# lisz_app_data 0.3.63
+<!-- THIS FILE IS EXCLUSIVELY MAINTAINED by the project ae.ae v0.3.110 -->
+<!-- THIS FILE IS EXCLUSIVELY MAINTAINED by the project aedev.namespace_root_tpls v0.3.33 -->
+# lisz_app_data 0.3.64
 
 [![GitLab develop](https://img.shields.io/gitlab/pipeline/ae-group/ae_lisz_app_data/develop?logo=python)](
     https://gitlab.com/ae-group/ae_lisz_app_data)
 [![LatestPyPIrelease](
-    https://img.shields.io/gitlab/pipeline/ae-group/ae_lisz_app_data/release0.3.63?logo=python)](
-    https://gitlab.com/ae-group/ae_lisz_app_data/-/tree/release0.3.63)
+    https://img.shields.io/gitlab/pipeline/ae-group/ae_lisz_app_data/release0.3.64?logo=python)](
+    https://gitlab.com/ae-group/ae_lisz_app_data/-/tree/release0.3.64)
 [![PyPIVersions](https://img.shields.io/pypi/v/ae_lisz_app_data)](
     https://pypi.org/project/ae-lisz-app-data/#history)
 
