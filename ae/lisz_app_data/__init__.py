@@ -102,7 +102,7 @@ integration of the following GUI frameworks on top of the :class:`abstract base 
   `enaml lisz demo app <https://gitlab.com/ae-group/enaml_lisz>`__
 * :mod:`Beeware Toga <ae.toga_app>` based on `the beeware framework <https://beeware.org>`__:
   `beeware toga lisz demo app <https://gitlab.com/ae-group/toga_lisz>`__
-* :mod:`Dabo <ae.dabo_app>` based on `the dabo framework <https://dabodev.com/>`__:
+* :mod:`Dabo <ae.dabo_app>` based on `the dabo framework <https://dabo.leafe.com/>`__:
   `dabo lisz demo app <https://gitlab.com/ae-group/dabo_lisz>`__
 * :mod:`pyglet <ae.pyglet_app>`
 * :mod:`pygobject <ae.pygobject_app>`
@@ -239,7 +239,7 @@ from ae.oaio_model import (  # type: ignore
 from ae.oaio_client import OaioClient, UserzAccessType                                          # type: ignore
 
 
-__version__ = '0.3.63'
+__version__ = '0.3.64'
 
 
 register_package_translations()
